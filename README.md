@@ -2,7 +2,7 @@
 
 Describe an object in chat, review the render on your phone and refine it with your agent before committing to plastic. [Watch First Snow on the U1](https://www.youtube.com/watch?v=Y7C3D18tuBk).
 
-Start with the [portable skill](SKILL.md) for the design conversation. The MCP server makes the First Snow example. Custom models need separate CAD tools. The chat-to-printer approval bridge shown in the demo is not included in this source release.
+Start with the [portable skill](SKILL.md) for the design conversation. The MCP server makes the First Snow example. Custom models need separate CAD tools. For attended U1 printing, [use your agent’s existing conversation](printer/APPROVAL.md). The agent can choose native actions or a one-time plain-text reply from the methods its host supports. Telegram is an [optional example](printer/TELEGRAM.md), not a dependency. The host must authenticate the maker and connect its messaging service.
 
 The QR opens the public First Snow player. The name is visible in the link. For offline playback use `Play-melody.html`. To self-host, serve `FirstSnow.html` over HTTPS and set `SNAPPY_MELODY_URL` to its short URL before generation. Verify the link and playback before printing.
 
@@ -32,7 +32,7 @@ Omit --execute-slice for local preparation only. The executed command returns Re
 
 ## Hardware is separate
 
-Read printer/README.md for the attended workflow. The portable start command requires a human at the terminal. The original workshop run used a separate human-approved chat workflow, not this release candidate. Never automate confirmation. Treat every re-slice as a new job requiring fresh review and consent, even when meshes match. A completed printer job alone does not establish physical QR readability or earring fit.
+Read printer/README.md for the attended workflow. Choose a supported chat method or the interactive terminal command. Both require a human beside the printer; only the latter requires typing at a computer. Never automate confirmation. Treat every re-slice as a new job requiring fresh review and consent, even when meshes match. A completed printer job alone does not establish physical QR readability or earring fit.
 
 ## Checks without a printer
 

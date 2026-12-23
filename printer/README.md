@@ -4,6 +4,10 @@ Python standard library only; no installation, daemon, slicer, agent framework, 
 
 **Delivery/test boundary:** this implementation has only been exercised against isolated loopback HTTP fixtures and existing G-code read from disk. No actual printer was contacted; nothing was installed, published, heated, homed, fed, or physically printed. The `start` command is capable of a real hardware action when a person deliberately configures and authorizes it; the commands below are documentation, not authorization to run against hardware.
 
+## Phone approval
+
+[Host-native approval](APPROVAL.md) supports native actions and plain text. [Telegram](TELEGRAM.md) is one implementation. These and the terminal command can all start real hardware. Choose one route per preflight; a reserved receipt cannot switch routes.
+
 ## Read-only by default
 
 - With no subcommand: help, zero network requests.
@@ -53,7 +57,7 @@ python3 snappy_u1.py --config /operator-private/config.json preflight --stage /o
 python3 snappy_u1.py --config /operator-private/config.json start --preflight /operator-private/preflight.json
 ```
 
-Use fresh receipt filenames: existing receipts are never overwritten. Stage names are `snappy-<full SHA-256>.gcode`; source filenames are not sent to the printer. Staging grants no authority to start. Preflight expires after **60 seconds**, including the terminal interaction and final rechecks. Expired preflight requires a new GET-only preflight receipt, not an upload or automatic retry.
+Use fresh receipt filenames: existing receipts are never overwritten. Stage names are `snappy-<full SHA-256>.gcode`; source filenames are not sent to the printer. Staging grants no authority to start. Preflight expires after **60 seconds**, including the phone or terminal interaction and final rechecks. Expired preflight requires a new GET-only preflight receipt, not an upload or automatic retry.
 
 `start` requires interactive stdin **and** stdout. A person in attendance must type the entire displayed phrase, binding hostname, URL, exact job/hash, unique confirmation ID, clear bed, each physical T0–T3 material/color, reviewed slice, and attendance. The tool rejects `yes` and piped confirmation. It rereads exact remote bytes, identity, and telemetry both before prompting and after the person responds; it checks expiry again immediately before consuming the grant.
 

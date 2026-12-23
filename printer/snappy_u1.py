@@ -233,9 +233,34 @@ def confirmation(c, r):
 
 
 def start(client, receipt_path):
+    require(sys.stdin.isatty() and sys.stdout.isatty(), 'Start requires a real interactive terminal, not piped approval')
+    r, spent = prepare_start(client, receipt_path)
+    require(not spent.with_suffix('.claim').exists(), 'Confirmation already reserved')
+    phrase = confirmation(client.c, r)
+    print('In person: verify empty/clear bed, correct physical materials in ALL four tools,\n'
+          'reviewed slice and startup macros, safe machine, and remain attending.\n'
+          'Type this exact single-run confirmation (no yes flag):\n' + phrase, flush=True)
+    require(input('> ') == phrase, 'Confirmation rejected')
+    reserve(spent, {'route': 'terminal'})
+    return _finish_start(client, r, spent, receipt_path)
+
+
+def reserve(spent, data):
+    try:
+        save_new(spent.with_suffix('.claim'), data)
+    except FileExistsError:
+        raise Hold('Confirmation already reserved; use a new preflight') from None
+
+
+def require_empty_queue(client):
+    queue = client.request('GET', '/server/job_queue/status')
+    require(queue.get('queued_jobs') == [] and queue.get('queue_state') in ('ready', 'paused'),
+            'Printer queue not confirmed empty and stationary')
+
+
+def prepare_start(client, receipt_path):
     r = load(receipt_path)
     fresh(r)
-    require(sys.stdin.isatty() and sys.stdout.isatty(), 'Start requires a real interactive terminal, not piped approval')
     require(r.get('materials') == client.c['materials'], 'Material plan changed')
     state_dir = Path(client.c['_state_dir'])
     state_dir.mkdir(mode=0o700, exist_ok=True)
@@ -243,19 +268,26 @@ def start(client, receipt_path):
     require(not spent.exists(), 'Confirmation already consumed; no repeat start')
     verify_stage(client, r)
     check_status(client.status())
-    phrase = confirmation(client.c, r)
-    print('In person: verify empty/clear bed, correct physical materials in ALL four tools,\n'
-          'reviewed slice and startup macros, safe machine, and remain attending.\n'
-          'Type this exact single-run confirmation (no yes flag):\n' + phrase, flush=True)
-    require(input('> ') == phrase, 'Confirmation rejected')
+    return r, spent
+
+
+def _finish_start(client, r, spent, receipt_path, *, validate_chat=None):
     fresh(r)
     # Re-read after the person confirms; expiry includes these final reads.
     verify_stage(client, r)
     check_status(client.status())
+    if validate_chat is not None:
+        require_empty_queue(client)
     fresh(r)
     save_new(spent, {'state': 'attempt-consumed-before-send', 'job': r['job'], 'sha256': r['sha256'],
                      'binding': r['binding'], 'at': time.time()})
-    client.request('POST', '/printer/print/start', json.dumps({'filename': r['job']}).encode(), 'application/json')
+    # Receipt persistence may block. Never restore a spent grant on a late refusal.
+    payload = json.dumps({'filename': r['job']}).encode()
+    require(load(receipt_path) == r, 'Preflight changed before dispatch')
+    if validate_chat is not None:
+        validate_chat()
+    fresh(r)
+    client.request('POST', '/printer/print/start', payload, 'application/json')
     # One readback, no polling and no retry of the physical action.
     observed = client.request('GET', '/printer/objects/query?print_stats=state,filename')['status']['print_stats']
     require(observed.get('filename') == r['job'] and observed.get('state') == 'printing',

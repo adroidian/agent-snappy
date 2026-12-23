@@ -52,6 +52,8 @@ class Handler(BaseHTTPRequestHandler):
             if f.redirect:
                 self.send_response(302); self.send_header('Location', '/should-not-follow'); self.end_headers(); return
             self.reply({'hostname': f.hostname, 'state': 'ready'})
+        elif self.path == '/server/job_queue/status':
+            self.reply(getattr(f, 'queue', {'queued_jobs': [], 'queue_state': 'ready'}))
         elif self.path.startswith('/printer/objects/query?'):
             self.reply({'status': f.status})
         elif self.path.startswith('/server/files/gcodes/'):
@@ -84,7 +86,7 @@ class Handler(BaseHTTPRequestHandler):
             self.reply({}, 404)
 
 
-class WorkflowTests(unittest.TestCase):
+class PrinterFixture(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.server = FixtureServer(('127.0.0.1', 0), Handler)
@@ -134,6 +136,8 @@ class WorkflowTests(unittest.TestCase):
     def posts(self, endpoint):
         return sum(c == ('POST', endpoint) for c in self.calls)
 
+
+class WorkflowTests(PrinterFixture):
     def test_no_arguments_and_offline_inspection(self):
         self.assertEqual(self.cli().returncode, 0)
         self.gcode.write_bytes(b'PRINT_START\nSM_PRINT_AUTO_FEED EXTRUDER=3\nT0\nT1\nT2\nG1 X1\nPRINT_END\n')
