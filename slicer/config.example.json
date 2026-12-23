@@ -1,0 +1,9 @@
+{
+  "ssh_target": "windows-slicer",
+  "install_dir": "C:\\Program Files\\Snapmaker_Orca",
+  "remote_root": "D:\\SlicerJobs",
+  "machine": "Snapmaker U1 (0.4 nozzle)",
+  "process": "0.20mm Standard @Snapmaker U1 (0.4 nozzle)",
+  "filament": "Generic PLA @U1 0.4 nozzle",
+  "slot_colors": ["#CC1521", "#111111", "#FFFEFA", "#008844"]
+}

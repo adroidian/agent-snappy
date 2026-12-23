@@ -1,0 +1,14 @@
+*.log
+*.env*
+*.pem
+*.key
+*.zip
+*.gcode
+*.stl
+*.3mf
+*.json
+!config.example.json
+.venv/
+__pycache__/
+recipes/first_snow/tests/
+SnappyDesigns/

@@ -1,0 +1,10 @@
+{
+  "target": "http://127.0.0.1:7125",
+  "expected_hostname": "REPLACE-WITH-VERIFIED-PRINTER-HOSTNAME",
+  "materials": {
+    "0": "REPLACE material/color in physical T0",
+    "1": "REPLACE material/color in physical T1",
+    "2": "REPLACE material/color in physical T2",
+    "3": "REPLACE material/color in physical T3"
+  }
+}

@@ -1,0 +1,89 @@
+
+$ErrorActionPreference='Stop'
+$ProgressPreference='SilentlyContinue'
+[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+$d=__SCRATCH__
+$installed=__INSTALL__
+$env:SNAPPY_ORCA_INSTALL=$installed
+$resources=$installed+'\resources\profiles\Snapmaker'
+Set-Location $d
+$env:TEMP=$d; $env:TMP=$d
+# The stock EXE initializes Sentry outside --datadir before CLI parsing.
+# Host its exact native CLI entrypoint without that GUI/telemetry launcher.
+New-Item -ItemType Junction -Path ($d+'\resources') -Target ($installed+'\resources') | Out-Null
+$hostSource=@'
+using System;
+using System.Runtime.InteropServices;
+public class NativeCli {
+ [DllImport("kernel32.dll",CharSet=CharSet.Unicode,SetLastError=true)] static extern IntPtr LoadLibrary(string path);
+ [DllImport("kernel32.dll",CharSet=CharSet.Ansi)] static extern IntPtr GetProcAddress(IntPtr h,string name);
+ [DllImport("kernel32.dll",CharSet=CharSet.Unicode)] static extern bool SetDllDirectory(string path);
+ [UnmanagedFunctionPointer(CallingConvention.StdCall)] delegate int Entry(int count,IntPtr args);
+ public static int Main(string[] args) {
+  string install=Environment.GetEnvironmentVariable("SNAPPY_ORCA_INSTALL");
+  SetDllDirectory(install);
+  IntPtr lib=LoadLibrary(install+@"\Snapmaker_Orca.dll");
+  if(lib==IntPtr.Zero) throw new Exception("LoadLibrary: "+Marshal.GetLastWin32Error());
+  IntPtr addr=GetProcAddress(lib,"Snapmaker_Orca_main");
+  if(addr==IntPtr.Zero) throw new Exception("Missing native CLI entrypoint");
+  Entry main=(Entry)Marshal.GetDelegateForFunctionPointer(addr,typeof(Entry));
+  IntPtr[] strings=new IntPtr[args.Length+1];
+  strings[0]=Marshal.StringToHGlobalUni(System.Reflection.Assembly.GetExecutingAssembly().Location);
+  for(int i=0;i<args.Length;i++) strings[i+1]=Marshal.StringToHGlobalUni(args[i]);
+  IntPtr argv=Marshal.AllocHGlobal(IntPtr.Size*(strings.Length+1));
+  Marshal.Copy(strings,0,argv,strings.Length); Marshal.WriteIntPtr(argv,IntPtr.Size*strings.Length,IntPtr.Zero);
+  try {return main(strings.Length,argv);}
+  finally {foreach(IntPtr s in strings) Marshal.FreeHGlobal(s);Marshal.FreeHGlobal(argv);}
+ }
+}
+'@
+$exe=$d+'\u1-native-cli.exe'
+Add-Type -TypeDefinition $hostSource -OutputAssembly $exe -OutputType ConsoleApplication
+
+$env:TEMP=$d; $env:TMP=$d
+# Resolve inheritance exclusively from shipped resources, never user/cloud presets.
+function Resolve-Preset([string]$kind,[string]$name,[int]$depth=0) {
+  if($depth -gt 20){throw 'Inheritance cycle'}
+  $file=Join-Path (Join-Path $resources $kind) ($name+'.json')
+  $obj=Get-Content -Raw -Encoding UTF8 -LiteralPath $file | ConvertFrom-Json
+  $result=@{}
+  if($obj.inherits){$result=Resolve-Preset $kind $obj.inherits ($depth+1)}
+  foreach($p in $obj.PSObject.Properties){$result[$p.Name]=$p.Value}
+  return $result
+}
+$machine=Resolve-Preset 'machine' __MACHINE__
+$process=Resolve-Preset 'process' __PROCESS__
+$filament=Resolve-Preset 'filament' __FILAMENT__
+$machine['inherits']=''; $process['inherits']=''; $filament['inherits']=''
+$utf8=[System.Text.UTF8Encoding]::new($false)
+[IO.File]::WriteAllText(($d+'\machine.json'),($machine|ConvertTo-Json -Depth 30),$utf8)
+[IO.File]::WriteAllText(($d+'\process.json'),($process|ConvertTo-Json -Depth 30),$utf8)
+$colors=__COLORS__
+for($i=0;$i -lt 4;$i++) {
+  $filament['filament_colour']=@($colors[$i])
+  [IO.File]::WriteAllText(($d+'\filament'+($i+1)+'.json'),($filament|ConvertTo-Json -Depth 30),$utf8)
+}
+New-Item -ItemType Directory -Path ($d+'\out') | Out-Null
+# List is explicit: no printer endpoint, upload, send, or start operation exists.
+$native=@('--datadir',($d+'\config'),'--debug','3','--slice','0','--curr-bed-type','Textured PEI Plate',
+ '--load-settings',($d+'\machine.json;'+$d+'\process.json'),
+ '--load-filaments',(($d+'\filament1.json;')+($d+'\filament2.json;')+($d+'\filament3.json;')+($d+'\filament4.json')),
+ '--load-assemble-list',($d+'\assemble.json'),'--outputdir',($d+'\out'))
+[IO.File]::WriteAllText(($d+'\invocation.json'),($native|ConvertTo-Json),$utf8)
+# CreateNoWindow suppresses GUI-subsystem console creation; CLI actions avoid GUI dispatch.
+$si=[Diagnostics.ProcessStartInfo]::new()
+$si.FileName=$exe; $si.WorkingDirectory=$d
+$si.UseShellExecute=$false; $si.CreateNoWindow=$true
+$si.RedirectStandardOutput=$true; $si.RedirectStandardError=$true
+$si.Arguments=($native|ForEach-Object {'"'+$_+'"'}) -join ' '
+$p=[Diagnostics.Process]::new(); $p.StartInfo=$si
+[void]$p.Start()
+$stdout=$p.StandardOutput.ReadToEndAsync(); $stderr=$p.StandardError.ReadToEndAsync()
+if(-not $p.WaitForExit(900000)){ $p.Kill(); throw 'Only this adapter child was stopped after 15 minute timeout' }
+[IO.File]::WriteAllText(($d+'\stdout.log'),$stdout.Result,$utf8)
+[IO.File]::WriteAllText(($d+'\stderr.log'),$stderr.Result,$utf8)
+$receipt=@{exit_code=$p.ExitCode; executable=$exe; native_dll=($installed+'\Snapmaker_Orca.dll'); version=(Get-Item ($installed+'\snapmaker-orca.exe')).VersionInfo.ProductVersion; scratch=$d; files=@(Get-ChildItem ($d+'\out') -Recurse -File | Select-Object Name,Length)}
+[IO.File]::WriteAllText(($d+'\receipt.json'),($receipt|ConvertTo-Json -Depth 10),$utf8)
+# Do not recurse the read-only resources junction during artifact collection.
+Compress-Archive -Path ($d+'\out'),($d+'\*.json'),($d+'\*.log') -DestinationPath ($d+'\results.zip')
+$receipt|ConvertTo-Json -Depth 10
