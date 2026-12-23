@@ -184,10 +184,12 @@ def verify_stage(client, receipt):
     return info
 
 
-def stage(client, path, receipt_path):
+def stage(client, path, receipt_path, *, expected_sha256=None):
     require(not Path(receipt_path).exists(), 'Receipt already exists')
     data = Path(path).read_bytes()
     info = inspect_bytes(data)
+    if expected_sha256 is not None:
+        require(info['sha256'] == expected_sha256, 'Reviewed bytes changed before upload')
     client.identity()
     job = 'snappy-' + info['sha256'] + '.gcode'
     boundary = 'snappy-' + os.urandom(16).hex()

@@ -2,21 +2,40 @@
 
 Describe an object in chat, review the render on your phone and refine it with your agent before committing to plastic. [Watch First Snow on the U1](https://www.youtube.com/watch?v=Y7C3D18tuBk).
 
-Start with the [portable skill](SKILL.md) for the design conversation. The MCP server makes the First Snow example. Custom models need separate CAD tools. For attended U1 printing, [use your agent’s existing conversation](printer/APPROVAL.md). The agent can choose native actions or a one-time plain-text reply from the methods its host supports. Telegram is an [optional example](printer/TELEGRAM.md), not a dependency. The host must authenticate the maker and connect its messaging service.
+**[Agent setup and tool reference](agent.md) · [Portable skill](SKILL.md) · [First Rain](recipes/first_rain/README.md)**
+
+Bring your own agent and an STL, or start with one of two worked examples. The same tools run over MCP and the command line. Inspect and preview a model locally, prepare a U1 slice and, on a configured host, use the printer adapter. No mandatory messaging app. This kit is for 3D printing; it does not claim support for other fabrication equipment.
+
+Custom models need separate CAD tools. For attended U1 printing, [use your agent’s existing conversation](printer/APPROVAL.md). The agent can choose native actions or a one-time plain-text reply from the methods its host supports. Telegram is an [optional example](printer/TELEGRAM.md), not a dependency. The host must authenticate the maker and connect its messaging service.
 
 The QR opens the public First Snow player. The name is visible in the link. For offline playback use `Play-melody.html`. To self-host, serve `FirstSnow.html` over HTTPS and set `SNAPPY_MELODY_URL` to its short URL before generation. Verify the link and playback before printing.
 
 Original Agent Snappy code is MIT licensed (LICENSE). Third-party tools, assets and libraries retain their own licenses. Preserve embedded notices.
 
-## Local MCP design tool
+## Quick start without a printer
 
-After installing the recipe dependencies below, install `mcp==1.30.0` in that same Python environment. Configure a stdio MCP client with the absolute path to that Python interpreter as command and the absolute path to `snappy_mcp.py` as its single argument. Ensure Node is on PATH. Call `design_first_snow` with `{"design":{"name":"Winter"}}`. The response includes a plate preview and paths to four STL files under `~/SnappyDesigns` (override locally with `SNAPPY_OUTPUT`). The name is encoded in the QR link. This tool never connects to a printer. Run `python test_mcp_roundtrip.py` for a real client/server test. Review the render before preparing any physical job.
+With Python 3.11 and Node 22 on PATH, run from the repository root:
+
+```sh
+python3.11 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements.txt
+python doctor.py
+python fabrication.py get_capabilities
+python fabrication.py run_recipe '{"recipe":"first_rain","name":"Ripple","diameter":34}'
+```
+
+The JSON points to the STL and a preview rendered from its triangles. Supply your own trusted STL in `~/SnappyDesigns` for the same inspection, preview and offline preparation tools. See [the agent guide](agent.md) for workspace configuration, optional native slicing and hardware boundaries.
+
+## Local MCP design tools
+
+Configure a stdio MCP client with the absolute path to that Python interpreter as command and the absolute path to `snappy_mcp.py` as its single argument. Ensure Node is on PATH. Call `design_first_snow` with `{"design":{"name":"Winter"}}`. The response includes a plate preview and paths to four STL files under `~/SnappyDesigns` (override locally with `SNAPPY_OUTPUT`). The name is encoded in the QR link. This tool never connects to a printer. Run `python test_mcp_roundtrip.py` for a real client/server test. Review the render before preparing any physical job.
 
 First Snow is the first recipe: one name becomes a pair of snowflakes and a corresponding song card. No printer or Windows computer needed to generate the models. See SKILL.md for operating rules. Keep all output folders outside this package; never distribute operator configs, private names, logs or machine files.
 
 ## Run from this folder
 
-Use Python 3.11 in a fresh virtual environment and Node 22. Install the recipe dependencies and QR audit library: `python -m pip install -r recipes/first_snow/requirements.txt zxing-cpp==3.2.2`. See the recipe README for offline preparation.
+Use Python 3.11 in a fresh virtual environment and Node 22. Install the recipe dependencies and QR audit library: `python -m pip install -r requirements.txt`. See the recipe README for offline preparation.
 
 `python snappy.py --name Winter --out ../winter-design`
 
@@ -38,6 +57,9 @@ Read printer/README.md for the attended workflow. Choose a supported chat method
 
 ```sh
 python test_mcp_roundtrip.py
+python test_workshop.py
+python -m unittest discover
+python recipes/first_rain/test_rain.py
 python recipes/first_snow/test_recipe.py
 (cd printer && python -m unittest discover)
 (cd slicer && python -m unittest discover)
