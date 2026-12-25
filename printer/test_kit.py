@@ -40,6 +40,10 @@ class KitTests(unittest.TestCase):
             self.requests.append((method, path))
             if method == 'GET' and path == '/printer/info':
                 return {'hostname': self.hostname, 'state': 'ready'}
+            if path == '/server/files/list?root=gcodes' and method == 'GET':
+                return [{'path': k, 'size': len(v)} for k, v in self.files.items()]
+            if path == '/server/job_queue/status' and method == 'GET':
+                return {'queued_jobs': [], 'queue_state': 'ready'}
             if method == 'GET' and path.startswith('/printer/objects/query?'):
                 return {'status': deepcopy(self.status)}
             if method == 'GET' and path.startswith('/server/files/gcodes/'):
@@ -56,7 +60,8 @@ class KitTests(unittest.TestCase):
                 self.files[name] = fields['file'].get_payload(decode=True)
                 if self.corrupt:
                     self.files[name] += b';changed'
-                return {'print_started': False, 'item': {'path': name, 'root': 'gcodes'}}
+                return {'action': 'create_file', 'print_started': False, 'print_queued': False,
+                        'item': {'path': name, 'root': 'gcodes', 'size': len(self.files[name])}}
             self.fail(f'Forbidden simulated request: {method} {path}')
 
         self.addCleanup(patch.stopall)
@@ -124,7 +129,11 @@ class KitTests(unittest.TestCase):
         self.assertEqual([r for r in self.requests if r[0] == 'POST'], [('POST', '/server/files/upload')])
 
     def test_same_bytes_fresh_job_ids_and_fresh_preflight_receipts(self):
-        first, second = self.stage(), self.stage()
+        first = self.stage()
+        with self.assertRaises(driver.Hold): self.stage()
+        self.assertEqual(sum(m == 'POST' for m, _ in self.requests), 1)
+        self.files.clear()  # Simulate independent operator removal.
+        second = self.stage()
         self.assertNotEqual(first['job_id'], second['job_id'])
         self.assertEqual(first['receipt']['job'], second['receipt']['job'])
         a, b = self.preflight(first), self.preflight(first)

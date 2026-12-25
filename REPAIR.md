@@ -1,0 +1,22 @@
+# Stopped job → independent upper part (offline)
+
+Never print on the surviving piece. No motion, control, slicing or printer connection here. This tool compares evidence; it cannot determine the failure cause, adhesion or strength.
+
+## Host preparation
+
+Use a trusted private `SNAPPY_OUTPUT` workspace. Keep the exact final `.gcode` under its original remote basename, the original binary `.stl` and one `case.json`. Use `test_repair.fixture` for a runnable **synthetic layer-comments-only** example, not a printable slice. Schema: `python -c 'import repair,json; print(json.dumps(repair.Case.model_json_schema(), indent=2))'`. Required keys (use null for unavailable records):
+
+- `job`: `printer`, `run_id` (unique attempt, not a reusable job name), `filename`, `sha256` of exact slice bytes. Use the original host receipt. Repeat this exact object as `job` in each observation and measurement; reconcile sources independently, never copy a key to force a match.
+- `observation`: `job`, terminal `state` (`error`, `failed`, `cancelled`), `attempted_layer` (one-based highest attempted layer or null). A paused machine is not a stopped job. Progress percent, elapsed time and nozzle height are not deposited height. A filename-only observation cannot establish attempt identity.
+- `measurement`: `job`, `flat_intact` boolean, `height_um`, `uncertainty_um` as integer micrometres. After cooling, measure from the base at several points; include instrument and surface variation. If the surface is uneven, loose or torn, hold and reassess. Don't narrow uncertainty to select a convenient layer.
+- `placement`: `model_sha256`, `slice_sha256`, `matrix` (model to bed in mm, row-major `[1,0,0,0,0,1,0,0,0,0,1,0]` only), `bounds_mm` (`[xmin,ymin,zmin,xmax,ymax,zmax]` of placed object, tolerance 0.0001 mm), `single_unmodified_mm` boolean. Require an independently audited placement and slice: one instance, no raft, offsets, supports, scaling, auto-placement, other objects, modifiers or Z compensation. No identity by bounding box alone.
+
+**Trust boundary:** before enabling export, the trusted host must verify the source/placement against the original slicer project and actual slice, check the object layer map against deposition, and authenticate the terminal run and physical measurement. Only then pin the lowercase SHA-256 of those exact JSON bytes in the process environment `SNAPPY_REPAIR_SHA256` and launch a fresh server or CLI. Never automatically pin tool input. A digest protects binding, not truth: this code checks the audited record, file bytes, geometry and layer comments, not machine paths, firmware or signatures. Keep environment control outside agent tools. Remove the grant when done. A stale or edited case requires new review.
+
+## CLI and stdio MCP
+
+Use `python fabrication.py diagnose_stopped_print '{"report":"case.json","file":"piece.gcode","model":"piece.stl"}'` or call the same MCP tool with those arguments. Identity mismatch or malformed data is an error. `hold` lists reasons; candidate indices are one-based (first 16 shown). No cut without host review. Only paired `;LAYER_CHANGE` then `;Z:` in mm, strictly increasing, up to three decimals and 10,000 layers, supported. Require one interior nominal layer top in the inclusive measured interval, no later than the attempted layer, and agreement with model height at the final layer. No nearest-layer rounding. For example 3.010 ± 0.030 mm on a 0.2 mm schedule selects 3.0 mm, not the attempted layer at 3.2 mm.
+
+For `separate_part_review`, call `make_repair_part` with identical arguments. It recomputes all checks, never accepts a caller cut or output path, and writes a new `upper.stl` and `upper.png` (also inline over MCP). Only outward closed straight convex prisms with exactly two matching vertex rings, no extra cap vertices, Z minimum zero, at most 512 points per ring. Limits: 32 KiB report, 128 KiB STL, 64 MiB slice. Constant section lets us reuse the original lower cap at the seam, preserving XY and translating the upper to Z=0. Restore the cut height to register against the original. Check orientation, dimensions and dry fit; no glue allowance, strength or printability guarantee. Any future print requires independent slicing, empty bed and new approval.
+
+Run `python -m unittest -v test_repair` in the toolkit environment. This is fixture coverage, not native slicer qualification or a physical trial.

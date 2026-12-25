@@ -52,6 +52,8 @@ class Handler(BaseHTTPRequestHandler):
             if f.redirect:
                 self.send_response(302); self.send_header('Location', '/should-not-follow'); self.end_headers(); return
             self.reply({'hostname': f.hostname, 'state': 'ready'})
+        elif self.path == '/server/files/list?root=gcodes':
+            self.reply(getattr(f, 'listing', [{'path': k, 'size': len(v)} for k, v in f.files.items()]))
         elif self.path == '/server/job_queue/status':
             self.reply(getattr(f, 'queue', {'queued_jobs': [], 'queue_state': 'ready'}))
         elif self.path.startswith('/printer/objects/query?'):
@@ -73,20 +75,29 @@ class Handler(BaseHTTPRequestHandler):
             job = fields['file'].get_filename()
             payload = fields['file'].get_payload(decode=True)
             assert isinstance(payload, bytes)
+            assert fields['checksum'].get_payload(decode=True) == app.digest(payload).encode()
             f.files[job] = payload + (b';changed' if f.corrupt else b'')
-            self.reply({'print_started': False, 'item': {'path': job, 'root': 'gcodes'}})
+            receipt = {'action': 'create_file', 'print_started': False, 'print_queued': False,
+                       'item': {'path': job, 'root': 'gcodes', 'size': len(payload)}}
+            response = getattr(f, 'upload_reply', lambda obj: json.dumps(obj).encode())(receipt)
+            if response is not None:
+                self.reply(response, 201, raw=True)
         elif self.path == '/printer/print/start':
             if f.start_failure:
                 self.reply({}, 500); return
             job = json.loads(body)['filename']
             f.status['print_stats'] = {'state': 'printing', 'filename': job}
             f.status['virtual_sdcard']['is_active'] = True
-            self.reply('ok')
+            if not getattr(f, 'drop_start', False):
+                self.reply('ok')
         else:
             self.reply({}, 404)
 
 
 class PrinterFixture(unittest.TestCase):
+    upload_reply: object
+    drop_start: bool = False
+
     @classmethod
     def setUpClass(cls):
         cls.server = FixtureServer(('127.0.0.1', 0), Handler)
@@ -138,6 +149,49 @@ class PrinterFixture(unittest.TestCase):
 
 
 class WorkflowTests(PrinterFixture):
+    def test_invalid_receipts_never_promote_verified_bytes(self):
+        cases = [lambda r: b'{', lambda r: b'[]', lambda r: b'['*2000 + b']'*2000,
+                 lambda r: b'{"print_queued":true,' + json.dumps(r).encode()[1:],
+                 lambda r: json.dumps({'result': r, 'error': None}).encode(),
+                 lambda r: json.dumps({'result': r, 'print_started': True}).encode(),
+                 lambda r: json.dumps({k:v for k,v in r.items() if k != 'print_queued'}).encode()]
+        for delta in ({'action':'modify_file'}, {'print_started':0}, {'print_started':True},
+                      {'print_queued':True}, {'print_queued':'false'}, {'item':None}):
+            cases.append(lambda r, d=delta: json.dumps(r | d).encode())
+        for field in ({'path':'other.gcode'}, {'root':'config'}, {'size':1}, {'size':True}):
+            cases.append(lambda r, d=field: json.dumps(r | {'item': r['item'] | d}).encode())
+        for i, reply in enumerate(cases):
+            with self.subTest(case=i):
+                self.upload_reply = reply
+                self.gcode.write_bytes(f'T0 ; case {i}\n'.encode())
+                with self.assertRaisesRegex(app.Hold, "receipt_valid=False.*'bytes': True"):
+                    app.stage(self.client, self.gcode, self.stage_path)
+                self.assertFalse(self.stage_path.exists())
+                with self.assertRaisesRegex(app.Hold, 'unresolved'):
+                    app.stage(self.client, self.gcode, self.stage_path)
+        self.assertEqual([p for m,p in self.calls if m == 'POST'], ['/server/files/upload'] * len(cases))
+        self.assertNotIn(('GET', '/server/files/gcodes/other.gcode'), self.calls)
+
+    def test_unsafe_readback(self):
+        self.queue = {'queue_state':'ready', 'queued_jobs':['unexpected']}
+        self.status['virtual_sdcard']['is_active'] = True
+        with self.assertRaisesRegex(app.Hold, "'idle': False, 'queue_empty': False"):
+            app.stage(self.client, self.gcode, self.stage_path)
+        self.assertFalse(self.stage_path.exists())
+
+    def test_invalid_inventory_and_existing_job(self):
+        job = 'snappy-' + app.digest(self.gcode.read_bytes()) + '.gcode'
+        for listing in (None, {}, [{}], [{'path':'./'+job}], [{'path':job.upper()}], [{'path':job}]):
+            self.listing = listing
+            with self.assertRaises(app.Hold): app.stage(self.client, self.gcode, self.stage_path)
+        self.assertFalse(any(m == 'POST' for m,p in self.calls))
+
+    def test_json_limits(self):
+        inner = json.dumps('"' + '['*2000).encode()
+        app.moonraker_json(b'['*100 + inner + b']'*100)
+        for body in (b'['*101 + inner + b']'*101, b'{]', b'NaN'):
+            with self.assertRaises(app.Hold): app.moonraker_json(body)
+
     def test_no_arguments_and_offline_inspection(self):
         self.assertEqual(self.cli().returncode, 0)
         self.gcode.write_bytes(b'PRINT_START\nSM_PRINT_AUTO_FEED EXTRUDER=3\nT0\nT1\nT2\nG1 X1\nPRINT_END\n')

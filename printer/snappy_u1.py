@@ -2,6 +2,7 @@
 """Agent Snappy: bounded, operator-attended Moonraker file workflow (stdlib)."""
 import argparse
 import hashlib
+import http.client
 import ipaddress
 import json
 import math
@@ -113,6 +114,36 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         raise Hold('Redirect refused')
 
 
+def moonraker_json(body):
+    def unique(pairs):
+        result = dict(pairs)
+        require(len(result) == len(pairs), 'Duplicate response field')
+        return result
+
+    def invalid(_):
+        raise Hold('Invalid JSON constant')
+
+    try:
+        text = body.decode('utf-8')
+        depth = 0
+        quoted = escaped = False
+        for ch in text:
+            if escaped:
+                escaped = False
+            elif quoted and ch == '\\':
+                escaped = True
+            elif ch == '"':
+                quoted = not quoted
+            elif not quoted and ch in '[{':
+                depth += 1
+                require(depth <= 100, 'Response nested too deeply')
+            elif not quoted and ch in ']}':
+                depth -= 1
+        return json.loads(text, object_pairs_hook=unique, parse_constant=invalid)
+    except (ValueError, RecursionError) as exc:
+        raise Hold('Invalid Moonraker JSON') from exc
+
+
 class Client:
     def __init__(self, c):
         self.c = c
@@ -128,15 +159,22 @@ class Client:
         try:
             with self.opener.open(req, timeout=5) as response:
                 body = response.read(MAX_BYTES + 1)
-                require(len(body) <= MAX_BYTES, 'Oversized response')
+                require(len(body) <= MAX_BYTES and response.length in (None, 0), 'Oversized or truncated response')
+                require(response.status in ((200, 201) if path == '/server/files/upload' else (200,)),
+                        'Unexpected HTTP status')
         except urllib.error.HTTPError as exc:
             exc.close()
             raise Hold('HTTP request failed; no retry. Reconcile state before any new write.') from exc
-        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        except (urllib.error.URLError, TimeoutError, OSError, http.client.HTTPException) as exc:
             raise Hold('Request failed; no retry. Reconcile state before any new write.') from exc
         if raw:
             return body
-        value = json.loads(body)
+        value = moonraker_json(body)
+        if method == 'POST' and path == '/server/files/upload':
+            require(isinstance(value, dict) and 'error' not in value, 'Invalid upload response')
+            if 'result' not in value:
+                return value
+            require(set(value) == {'result'}, 'Ambiguous upload envelope')
         require(isinstance(value, dict) and 'result' in value and 'error' not in value, 'Invalid Moonraker response')
         return value['result']
 
@@ -147,12 +185,17 @@ class Client:
         return info['hostname']
 
     def status(self):
+        return self.status_snapshot()['status']
+
+    def status_snapshot(self, *, include_job=False):
         self.identity()
         objects = {'webhooks': 'state', 'virtual_sdcard': 'is_active', 'print_stats': 'state',
                    'heater_bed': 'temperature,target', 'filament_feed left': '', 'filament_feed right': ''}
+        if include_job:
+            objects['print_stats'] = 'state,filename'
         objects.update({f'filament_motion_sensor e{i}_filament': 'filament_detected' for i in TOOLS})
         query = '&'.join(urllib.parse.quote(k, safe='') + ('=' + v if v else '') for k, v in objects.items())
-        return self.request('GET', '/printer/objects/query?' + query)['status']
+        return self.request('GET', '/printer/objects/query?' + query)
 
     def download(self, job):
         require(re.fullmatch(r'snappy-[0-9a-f]{64}\.gcode', job) is not None, 'Invalid staged job name')
@@ -184,6 +227,55 @@ def verify_stage(client, receipt):
     return info
 
 
+def matching_files(client, job):
+    files = client.request('GET', '/server/files/list?root=gcodes')
+    require(isinstance(files, list), 'Missing file inventory')
+    matches = []
+    for row in files:
+        require(isinstance(row, dict) and isinstance(row.get('path'), str) and
+                not set(row['path'].split('/')).intersection({'', '.', '..'}) and
+                '\\' not in row['path'] and row.get('root', 'gcodes') == 'gcodes',
+                'Invalid file inventory')
+        if row['path'].casefold() == job:
+            matches.append(row)
+    return matches
+
+
+def upload_readback(client, job, data):
+    # Independent GETs after identity verification; never follow a returned path.
+    def observe(check):
+        try:
+            return check()
+        except (Hold, OSError, ValueError, KeyError, TypeError, AttributeError, http.client.HTTPException):
+            return None
+
+    def exact_entry():
+        rows = matching_files(client, job)
+        return (len(rows) == 1 and rows[0]['path'] == job and
+                type(rows[0].get('size')) is int and rows[0]['size'] == len(data))
+
+    def idle():
+        s = client.status()
+        return (s['webhooks']['state'] == 'ready' and
+                s['print_stats']['state'] in ('standby', 'complete', 'cancelled') and
+                s['virtual_sdcard']['is_active'] is False)
+
+    if not observe(client.identity):
+        return {'identity_verified': False}
+    return {'path_size': observe(exact_entry), 'bytes': observe(lambda: client.download(job) == data),
+            'idle': observe(idle), 'queue_empty': observe(lambda: empty_queue(client))}
+
+
+def valid_upload(response, job, size):
+    if not isinstance(response, dict) or 'error' in response or 'result' in response:
+        return False
+    item = response.get('item')
+    return (response.get('action') == 'create_file' and response.get('print_started') is False
+            and response.get('print_queued') is False and isinstance(item, dict)
+            and item.get('root') == 'gcodes' and item.get('path') == job
+            and type(item.get('size')) is int and item['size'] == size)
+
+
 def stage(client, path, receipt_path, *, expected_sha256=None):
     require(not Path(receipt_path).exists(), 'Receipt already exists')
     data = Path(path).read_bytes()
@@ -194,17 +286,38 @@ def stage(client, path, receipt_path, *, expected_sha256=None):
     job = 'snappy-' + info['sha256'] + '.gcode'
     boundary = 'snappy-' + os.urandom(16).hex()
     parts = []
-    for name, value in (('root', 'gcodes'), ('print', 'false')):
+    for name, value in (('root', 'gcodes'), ('print', 'false'), ('checksum', info['sha256'])):
         parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n{value}\r\n'.encode())
     parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="{job}"\r\nContent-Type: application/octet-stream\r\n\r\n'.encode() + data + b'\r\n')
     parts.append(f'--{boundary}--\r\n'.encode())
-    response = client.request('POST', '/server/files/upload', b''.join(parts), 'multipart/form-data; boundary=' + boundary)
-    require(response.get('print_started') is False and response.get('item', {}).get('path') == job
-            and response['item'].get('root') == 'gcodes', 'Unexpected upload response; reconcile manually')
-    require(client.download(job) == data, 'Uploaded bytes do not match')
+    state = Path(client.c['_state_dir'])
+    state.mkdir(mode=0o700, exist_ok=True)
+    pending = state / (job + '.upload')
+    try:
+        save_new(pending, {'job': job, 'binding': binding(client.c), 'at': time.time()})
+    except FileExistsError:
+        raise Hold('Upload in progress or unresolved; do not retry') from None
+    try:
+        require(not matching_files(client, job), 'Remote file exists; refusing overwrite')
+    except Exception:
+        pending.unlink()  # No write attempted yet.
+        raise
+    try:
+        response = client.request('POST', '/server/files/upload', b''.join(parts), 'multipart/form-data; boundary=' + boundary)
+        accepted = valid_upload(response, job, len(data))
+    except (Hold, OSError, ValueError, http.client.HTTPException):
+        accepted = False
+    observed = upload_readback(client, job, data)
+    if not accepted or not all(observed.values()):
+        # MCP sanitizes errors; preserve safe evidence for the private host.
+        save_new(str(pending) + '.checks', {'job': job, 'receipt_valid': accepted,
+                 'observed': observed, 'at': time.time(), 'start_authorized': False})
+        raise Hold(f'Upload unresolved for {job}; receipt_valid={accepted}; GET checks={observed}; '
+                   'no stage receipt. Inspect printer and queue; do not retry or start.')
     receipt = {'version': 1, 'binding': binding(client.c), 'job': job, 'sha256': info['sha256'],
                'inspection': info, 'staged_at': time.time()}
     save_new(receipt_path, receipt)
+    pending.unlink()
     return receipt
 
 
@@ -254,10 +367,13 @@ def reserve(spent, data):
         raise Hold('Confirmation already reserved; use a new preflight') from None
 
 
-def require_empty_queue(client):
+def empty_queue(client):
     queue = client.request('GET', '/server/job_queue/status')
-    require(queue.get('queued_jobs') == [] and queue.get('queue_state') in ('ready', 'paused'),
-            'Printer queue not confirmed empty and stationary')
+    return queue.get('queued_jobs') == [] and queue.get('queue_state') in ('ready', 'paused')
+
+
+def require_empty_queue(client):
+    require(empty_queue(client), 'Printer queue not confirmed empty and stationary')
 
 
 def prepare_start(client, receipt_path):

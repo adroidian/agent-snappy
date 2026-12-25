@@ -44,6 +44,7 @@ $env:TEMP=$d; $env:TMP=$d
 # Resolve inheritance exclusively from shipped resources, never user/cloud presets.
 function Resolve-Preset([string]$kind,[string]$name,[int]$depth=0) {
   if($depth -gt 20){throw 'Inheritance cycle'}
+  if($name -match '[\\/:]' -or !$name){throw 'Invalid preset reference'}
   $file=Join-Path (Join-Path $resources $kind) ($name+'.json')
   $obj=Get-Content -Raw -Encoding UTF8 -LiteralPath $file | ConvertFrom-Json
   $result=@{}
@@ -55,11 +56,22 @@ $machine=Resolve-Preset 'machine' __MACHINE__
 $process=Resolve-Preset 'process' __PROCESS__
 $filament=Resolve-Preset 'filament' __FILAMENT__
 $machine['inherits']=''; $process['inherits']=''; $filament['inherits']=''
+if($platePresets){
+  $process['initial_layer_speed']='50'; $process['initial_layer_infill_speed']='60'
+  $process['wall_generator']='arachne'; $process['min_feature_size']='15%'
+  $process['sparse_infill_density']='10%'; $process['sparse_infill_pattern']='gyroid'
+  $process['prime_volume']='25'; $process['enable_arc_fitting']='0'
+}
 $utf8=[System.Text.UTF8Encoding]::new($false)
 [IO.File]::WriteAllText(($d+'\machine.json'),($machine|ConvertTo-Json -Depth 30),$utf8)
 [IO.File]::WriteAllText(($d+'\process.json'),($process|ConvertTo-Json -Depth 30),$utf8)
 $colors=__COLORS__
 for($i=0;$i -lt 4;$i++) {
+  if($platePresets){
+    $filament=Resolve-Preset 'filament' $platePresets[$i]
+    $filament['inherits']=''; $filament['from']='user'
+    $filament['filament_settings_id']=@($platePresets[$i])
+  }
   $filament['filament_colour']=@($colors[$i])
   [IO.File]::WriteAllText(($d+'\filament'+($i+1)+'.json'),($filament|ConvertTo-Json -Depth 30),$utf8)
 }

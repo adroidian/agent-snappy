@@ -61,6 +61,11 @@ def _load(path: Path) -> trimesh.Trimesh:
         raise _Invalid("model_too_large", "Input exceeds the 64 MiB limit.")
     with path.open("rb") as stream:
         data = stream.read(MAX_FILE_BYTES + 1)
+    return decode_mesh(data, kind)
+
+
+def decode_mesh(data: bytes, kind: str) -> trimesh.Trimesh:
+    """Validate exactly the bytes bound to a receipt without reopening its path."""
     if not data:
         raise _Invalid("empty_model", "Input is empty.")
     if len(data) > MAX_FILE_BYTES:

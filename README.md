@@ -1,5 +1,7 @@
 # Agent Snappy
 
+**Agent Snappy 0.4.0** · [Compose and slice](PLATE.md) · [Camera](VISION.md) · [Recorder handoff](RECORDER.md) · [Review and replace](HISTORY.md) · [Release notes](RELEASE.md)
+
 Describe an object in chat, review the render on your phone and refine it with your agent before committing to plastic. [Watch First Snow on the U1](https://www.youtube.com/watch?v=Y7C3D18tuBk).
 
 **[Agent setup and tool reference](agent.md) · [Portable skill](SKILL.md) · [First Rain](recipes/first_rain/README.md)**
@@ -33,6 +35,10 @@ Configure a stdio MCP client with the absolute path to that Python interpreter a
 
 First Snow is the first recipe: one name becomes a pair of snowflakes and a corresponding song card. No printer or Windows computer needed to generate the models. See SKILL.md for operating rules. Keep all output folders outside this package; never distribute operator configs, private names, logs or machine files.
 
+## Inspect or convert a 3MF offline
+
+Put a local project under `SNAPPY_OUTPUT` and run `python fabrication.py inspect_3mf '{"file":"tile.3mf"}'` or call `inspect_3mf` with the same JSON via stdio MCP. Review transformed part bounds and source filament numbers, not just the palette. For supported assemblies, `convert_3mf` writes a new U1-oriented 3MF with your slot order. See [examples and limits](THREE_MF.md). Neither operation slices or checks live spools. STL remains the only input for rendering and slicing.
+
 ## Run from this folder
 
 Use Python 3.11 in a fresh virtual environment and Node 22. Install the recipe dependencies and QR audit library: `python -m pip install -r requirements.txt`. See the recipe README for offline preparation.
@@ -53,6 +59,12 @@ Omit --execute-slice for local preparation only. The executed command returns Re
 
 Read printer/README.md for the attended workflow. Choose a supported chat method or the interactive terminal command. Both require a human beside the printer; only the latter requires typing at a computer. Never automate confirmation. Treat every re-slice as a new job requiring fresh review and consent, even when meshes match. A completed printer job alone does not establish physical QR readability or earring fit.
 
+For a stopped job, [check the surviving height and review a separate repair STL](REPAIR.md) offline. Never resume over the partial print.
+
+Compare [material and spool cost](MATERIAL.md) for trusted U1 G-code with `estimate_material` through the CLI or MCP. No printer configuration required.
+
+With [private print history](HISTORY.md) enabled by the host, keep the successful pieces alongside the failures. `record_print_outcome`, `get_print_history`, `compare_print_history` and `export_print_history` use the same local notebook across CLI and MCP sessions. Off by default; no automatic collection.
+
 ## Checks without a printer
 
 ```sh
@@ -65,4 +77,4 @@ python recipes/first_snow/test_recipe.py
 (cd slicer && python -m unittest discover)
 ```
 
-The optional historical slice fixture is not distributed. Printer tests use simulations. Retain third-party notices embedded in the HTML player.
+The optional historical slice and Orca export are not distributed. See [fixture instructions](RELEASE.md). Printer tests use simulations. Retain third-party notices embedded in the HTML player.

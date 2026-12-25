@@ -15,15 +15,18 @@ from pathlib import Path, PureWindowsPath
 import re
 import shutil
 import subprocess
+from typing import TYPE_CHECKING
 import uuid
 
-if __package__:
+if TYPE_CHECKING:
+    from slicer import slice as _native
+elif __package__:
     from . import slice as _native
 else:
     import slice as _native
 
 
-def _script(c: dict, remote: str) -> str:
+def _script(c: dict, remote: str, presets=None) -> str:
     """Use the established isolated native host, without Winter role logic."""
     template = Path(_native.__file__).with_name('native.ps1.in').read_text()
     values = {
@@ -36,6 +39,8 @@ def _script(c: dict, remote: str) -> str:
     }
     script = re.sub(r'__(SCRATCH|INSTALL|MACHINE|PROCESS|FILAMENT|COLORS)__',
                     lambda m: values[m[1]], template)
+    if presets is not None:
+        return '$platePresets=@(' + ','.join(map(_native.psquote, presets)) + ')\n' + script
     # Flattened vendor presets must be marked user for the native CLI. Keep
     # four entries so one-based assembly slots still match physical U1 heads.
     anchor = "  $filament['filament_colour']=@($colors[$i])"
@@ -45,10 +50,10 @@ def _script(c: dict, remote: str) -> str:
                           "  $filament['filament_settings_id']=@($filament['name'])\n" + anchor)
 
 
-def _execute(c: dict, remote: str, output: Path) -> Path:
+def _execute(c: dict, remote: str, output: Path, models=('model.stl',)) -> Path:
     _native.powershell(c, "$ErrorActionPreference='Stop'; New-Item -ItemType Directory -Path "
                        + _native.psquote(remote) + ' | Out-Null')
-    for name in ('model.stl', 'assemble.json', 'run.ps1'):
+    for name in (*models, 'assemble.json', 'run.ps1'):
         destination = str(PureWindowsPath(remote) / name).replace('\\', '/')
         subprocess.run(['scp', '-q', '-o', 'BatchMode=yes',
                         str(output / name), c['ssh_target'] + ':' + destination],

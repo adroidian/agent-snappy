@@ -5,7 +5,10 @@ import json
 import math
 from pathlib import Path
 import re
-from slice import DEFAULT_SLOTS, ROLES, require, sha, slots_valid
+if __package__:
+    from slicer.slice import DEFAULT_SLOTS, ROLES, require, sha, slots_valid
+else:
+    from slice import DEFAULT_SLOTS, ROLES, require, sha, slots_valid
 
 NUMBER = r'[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?'
 
@@ -52,7 +55,8 @@ def extrusion_paths(text):
         de = f.get('E', 0) if relative_e else (f.get('E', last_e)-last_e)
         if 'E' in f: last_e = f['E'] if not relative_e else last_e+f['E']
         if active and de > 0 and (x,y) != (xx,yy):
-            require(cmd == 'G1' and None not in (x,y,xx,yy,zz,tool), 'Unsupported arc or unknown extrusion position/tool')
+            if tool is None or cmd != 'G1' or None in (x,y,xx,yy,zz):
+                raise ValueError('Unsupported arc or unknown extrusion position/tool')
             require(absolute_xy, 'Relative object moves not supported')
             paths[tool].append((x,y,xx,yy,zz))
         x,y,z = xx,yy,zz

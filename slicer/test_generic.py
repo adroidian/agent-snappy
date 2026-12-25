@@ -10,7 +10,10 @@ import unittest
 from unittest.mock import patch
 import zipfile
 
-import generic
+if __package__:
+    from slicer import generic
+else:
+    import generic
 
 
 class GenericTests(unittest.TestCase):
@@ -138,7 +141,7 @@ class GenericTests(unittest.TestCase):
             self.assertFalse(self.out.exists())
 
     def test_execution_transfers_generic_files_and_returns_absolute_gcode(self):
-        with self.fake_execute() as ps, patch('generic.subprocess.run') as scp:
+        with self.fake_execute() as ps, patch.object(generic.subprocess, 'run') as scp:
             result = self.run_slice(slot=4, execute=True)
         self.assertEqual(ps.call_count, 3)
         self.assertEqual(scp.call_count, 3)
@@ -162,7 +165,7 @@ class GenericTests(unittest.TestCase):
                                   self.archive(names=()), self.archive(size=10),
                                   self.archive(names=('a.gcode', 'b.gcode')),
                                   self.archive(member='../escape'))):
-            with self.subTest(case=i), self.fake_execute(data), patch('generic.subprocess.run'):
+            with self.subTest(case=i), self.fake_execute(data), patch.object(generic.subprocess, 'run'):
                 with self.assertRaises(ValueError):
                     generic.slice_model(self.model, self.root / str(i), self.config, execute=True)
         self.assertFalse((self.root / 'escape').exists())

@@ -32,23 +32,21 @@ def get_printer_status(config: Path, work: Path) -> dict:
 
 def get_materials(config: Path, work: Path) -> dict:
     client = _client(config)
-    status = client.status()
-    return {'materials': dict(client.c['materials']),
-            'material_source': 'configured_declarations',
-            'physical_materials_verified': False,
-            'telemetry': {k: v for k, v in status.items()
-                          if k.startswith(('filament_feed ', 'filament_motion_sensor '))},
-            'required_tools': list(driver.TOOLS), 'start_authorized': False}
+    from material_evidence import reconcile
+    return reconcile(client)
 
 
 def get_print_progress(config: Path, work: Path) -> dict:
     client = _client(config)
     client.identity()
-    status = client.request(
+    return {'status': progress_snapshot(client)['status'], 'start_authorized': False}
+
+
+def progress_snapshot(client, *, check_ready=False):
+    return client.request(
         'GET', '/printer/objects/query?print_stats=state,filename,total_duration,print_duration'
         '&virtual_sdcard=progress,is_active,file_position,file_size'
-        '&display_status=progress')['status']
-    return {'status': status, 'start_authorized': False}
+        '&display_status=progress' + ('&webhooks=state' if check_ready else ''))
 
 
 def stage_print(config: Path, work: Path, gcode: Path, *, expected_sha256=None) -> dict:

@@ -84,7 +84,8 @@ class Phone(fixture.PrinterFixture):
         self.assertEqual(self.run_phone(), 0)
         self.assertIn('Printing verified', self.closed)
         self.assertIn(self.receipt['sha256'], self.prompt['text'])
-        self.assertEqual(self.calls.count(('GET', '/server/job_queue/status')), 2)
+        # Stage readback, before prompting, then after approval.
+        self.assertEqual(self.calls.count(('GET', '/server/job_queue/status')), 3)
         self.status = fixture.healthy()
         self.assertEqual(self.run_phone(), 2)
         self.assertNotIn('sendMessage', self.api_calls)

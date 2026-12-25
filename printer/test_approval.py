@@ -10,7 +10,10 @@ import test_snappy_u1 as fixture
 class Host(fixture.PrinterFixture):
     def setUp(self):
         super().setUp()
-        self.job = self.ready()
+        self.setup_transport(self.ready())
+
+    def setup_transport(self, job):
+        self.job = job
         self.active = app.Route('sms', 'workshop', 'private-line', 'maker')
         self.route = self.active
         self.sent = []
@@ -39,6 +42,9 @@ class Host(fixture.PrinterFixture):
         if mode == 'bot': event = {'approved': True}
         if mode == 'revoke': self.route = replace(self.active, account='revoked')
         if mode == 'reslice': self.files[self.job['job']] += b'; changed'
+        if mode == 'identity': self.hostname = 'another-printer'
+        if mode == 'hot': self.status['heater_bed']['target'] = 60
+        if mode == 'queue': self.queue = {'queued_jobs': ['other'], 'queue_state': 'ready'}
         if mode == 'expired':
             with patch.object(app.u1.time, 'time', return_value=self.job['expires_at'] + 1):
                 yield [event]

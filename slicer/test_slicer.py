@@ -9,8 +9,11 @@ import tempfile
 import unittest
 from unittest.mock import patch
 import zipfile
-import audit
-import slice
+if __package__:
+    from slicer import audit, slice
+else:
+    import audit
+    import slice
 
 HERE = Path(__file__).resolve().parent
 
@@ -34,7 +37,7 @@ class AdapterTests(unittest.TestCase):
         paths = self.meshes()
         for slots in [(3,2,1,3),(4,3,2,1)]:
             out = self.root/('job'+''.join(map(str,slots)))
-            with patch('slice.subprocess.run', side_effect=AssertionError('Network forbidden')):
+            with patch.object(slice.subprocess, 'run', side_effect=AssertionError('Network forbidden')):
                 slice.prepare(paths, out, self.config, slots)
             objects = json.loads((out/'assemble.json').read_text())['plates'][0]['objects']
             self.assertEqual([o['filaments'][0] for o in objects], list(slots))
@@ -75,7 +78,7 @@ class AdapterTests(unittest.TestCase):
         paths = self.meshes()
         args = ['slice.py','--config',str(HERE/'config.example.json'),'--out',str(self.root/'cli')]
         for role,p in zip(slice.ROLES,paths): args.extend(['--'+role,str(p)])
-        with patch.object(sys,'argv',args), patch('slice.subprocess.run',side_effect=AssertionError('No remote commands')):
+        with patch.object(sys,'argv',args), patch.object(slice.subprocess,'run',side_effect=AssertionError('No remote commands')):
             slice.main()
         self.assertTrue((self.root/'cli/assemble.json').is_file())
 
