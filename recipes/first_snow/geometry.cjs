@@ -13,6 +13,13 @@ sandbox.self=sandbox;
 vm.createContext(sandbox);
 vm.runInContext(scripts[0], sandbox, {timeout:10000});
 vm.runInContext(scripts[1].slice(0,stop), sandbox, {timeout:10000});
+if (process.argv[4] === 'ornament') {
+    sandbox.initial = process.argv[5];
+    const shape = vm.runInContext(`({ ...crystal(name,false,false),
+        glyph: initial ? alphabet[initial][1] : null })`, sandbox, {timeout:10000});
+    process.stdout.write(JSON.stringify(shape));
+    return;
+}
 const result = vm.runInContext('plain(name,"pair",1.6)', sandbox, {timeout:10000});
 process.stdout.write(JSON.stringify({id:result.id, key:result.key,
     hole:result.hole, arms:result.arms, stl:Buffer.from(result.buf).toString('base64')}));

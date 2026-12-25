@@ -4,17 +4,19 @@
 
 Design a 3D print with the agent already on your phone. Ask for a change, see the new render in chat, then decide what’s worth printing. Your computer handles the modeling and slicing.
 
-**[Get Snappy free](https://github.com/adroidian/agent-snappy/releases/tag/v0.4.0)** · [Try First Snow](https://aaron.kasnet.us/snow) · [Watch the First Snow card demo](https://www.youtube.com/watch?v=Y7C3D18tuBk)
+**[Get Snappy free](https://kasnet.us/snappy/guide.html)** · [Try First Snow](https://aaron.kasnet.us/snow) · [Watch the First Snow card demo](https://www.youtube.com/watch?v=Y7C3D18tuBk)
+
+**Tested end to end on a real Snapmaker U1.** We designed First Snow earrings in a phone chat, reviewed the render, changed the material and approved the print in that same conversation. Our agent sliced the design and started the U1 while we were there. We took the earrings off the plate and inspected them.
 
 ## Give this to your agent
 
 > Read https://github.com/adroidian/agent-snappy/blob/main/agent.md and check what’s available. Ask before installing anything. Show me a 34 mm First Rain pendant named Ripple. Then show me the same design at 28 mm alongside it, at the same scale. Don’t connect to a printer.
 
-Bring a trusted STL or start with [First Rain](recipes/first_rain/README.md) or [First Snow](recipes/first_snow/README.md). The snowflake above illustrates a custom edit: adding a monogram takes separate CAD tools. You can inspect and render models without a printer.
+Bring a trusted STL or start with [First Rain](recipes/first_rain/README.md) or [First Snow](recipes/first_snow/README.md). Try the illustrated revision with `design_ornament` using `{"name":"Stella"}`, then `{"name":"Stella","initial":"S","bold":true}`. Keep the name to preserve the pattern. One A–Z initial and its rim rise 0.6 mm above the 2 mm base. Bold widens the branches without closing the hanging hole. The red preview suggests a filament change above 2 mm; the single STL carries no color. This tool is for tree ornaments, not earrings or arbitrary STLs. You can inspect and render models without a printer.
 
 ## Set up your workshop
 
-- **Connect your agent:** [Setup and tool reference](agent.md) · [Portable skill](SKILL.md) · [What’s new in 0.4.0](RELEASE.md)
+- **Connect your agent:** [Setup and tool reference](agent.md) · [Portable skill](SKILL.md) · [What’s new in 0.4.1](RELEASE.md)
 - **Prepare a print:** [Compose a plate and slice](PLATE.md) · [Estimate material costs](MATERIAL.md)
 - **Follow a print:** [Camera checks](VISION.md) · [Private recorder](RECORDER.md) · [Review and replace one piece](HISTORY.md)
 
@@ -85,7 +87,7 @@ python recipes/first_snow/test_recipe.py
 (cd slicer && python -m unittest discover)
 ```
 
-The optional historical slice and Orca export are not distributed. See [fixture instructions](RELEASE.md). Printer tests use simulations. Retain third-party notices embedded in the HTML player.
+The optional historical slice and Orca export are not distributed. See [fixture instructions](RELEASE.md). The automated printer tests use simulations so they can run without hardware. Retain third-party notices embedded in the HTML player.
 
 ## License
 

@@ -1,12 +1,14 @@
 ---
 name: agent-snappy
 description: Use when co-designing 3D prints in chat. Render and revise.
-version: 0.4.0
+version: 0.4.1
 author: Agent Snappy contributors
 license: MIT
 metadata: {hermes: {tags: [3d-printing, snapmaker, co-design, mcp], related_skills: []}}
 ---
 # Agent Snappy
+
+For First Snow tree ornaments use `design_ornament` with a fixed name seed, optional single A–Z initial and optional `bold` flag. Confirm the initial. The raised accent is geometry, not a color assignment.
 
 ## When to use
 Help a maker turn an idea into a printable object without leaving the conversation. First Snow is a worked example, not a menu of everything the maker can ask for. Start in design mode. This skill supplies instructions, not machine access.

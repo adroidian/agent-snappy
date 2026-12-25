@@ -1,3 +1,4 @@
 -r recipes/first_snow/requirements.txt
+manifold3d==4.0.0
 mcp==1.30.0
 zxing-cpp==3.2.2

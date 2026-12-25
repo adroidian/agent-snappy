@@ -1,4 +1,8 @@
-# Agent Snappy 0.4.0 · Revise the plate, replace one piece
+# Agent Snappy 0.4.1 · A snowflake with your initial
+
+Ask for a First Snow ornament, then add a raised initial and widen the branches without changing the pattern. See [the example](README.md). We checked all 26 letters in software. The ornament awaits its first physical test.
+
+**Tested end to end on a real Snapmaker U1.** We designed First Snow earrings in a phone chat, reviewed the render, changed the material and approved the print in that same conversation. Our agent sliced the design and started the U1 while we were there. We took the earrings off the plate and inspected them.
 
 Changes since `3aa475d`. Install from this folder using the [quick start](README.md). Use the matching [skill](SKILL.md) and [stdio setup](agent.md). Discover tools before use: installing the kit grants no printer access.
 
@@ -8,7 +12,7 @@ Changes since `3aa475d`. Install from this folder using the [quick start](README
 4. Bind [private recorder evidence](RECORDER.md) to a specific attempt. Archived images are not live views, and completion alone says nothing about quality.
 5. Save [per-piece outcomes](HISTORY.md) and prepare just the identified replacement from the reviewed plate. Re-slice and seek new approval.
 
-The opt-in `test_plate_journey` uses real Windows slicing, a loopback printer with simulated approval and synthetic recorder evidence. Run only on a configured slicer host with `SNAPPY_ENABLE_SLICE=1`, `SNAPPY_SLICER_CONFIG` pointing to the private config, `SNAPPY_NATIVE_JOURNEY=1` and private `TMPDIR` outside Git and the kit. No phone, firmware, live camera or physical print qualification.
+The opt-in `test_plate_journey` uses real Windows slicing, a loopback printer with simulated approval and synthetic recorder evidence. Run only on a configured slicer host with `SNAPPY_ENABLE_SLICE=1`, `SNAPPY_SLICER_CONFIG` pointing to the private config, `SNAPPY_NATIVE_JOURNEY=1` and private `TMPDIR` outside Git and the kit. This automated run is separate from the attended U1 print described above.
 
 ## Other tools since 0.3.0
 

@@ -69,6 +69,9 @@ async def exercise(home):
         g = work/'fixture.gcode'
         g.write_text('PRINT_START\nT0\nG1 X1\nPRINT_END\n')
         assert (await tool('inspect_slice', file=g.name))['explicit_tools']==[0]
+        ornament = await tool('design_ornament', name='Stella', initial='S', bold=True, image=True)
+        assert not ornament['printer_contact'] and ornament['initial'] == 'S'
+        await tool('design_ornament', name='Stella', initial='SS', fail=True)
         rain = await tool('run_recipe', recipe='first_rain', name='Ripple', image=True)
         assert not rain['printer_contact'] and Path(rain['files'][0]).exists()
         print('PASS: two independent STL revisions, previews, workspace boundary, dry slice, inventory, First Rain, no printer')

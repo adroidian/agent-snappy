@@ -18,7 +18,7 @@ def expose(fn):
             if pictures:
                 import base64
                 result.extend(Image(data=base64.b64decode(pic, validate=True), format='jpeg') for pic in pictures)
-            if fn.__name__ in ('run_recipe', 'design_first_snow', 'render_model', 'make_repair_part', 'compose_plate', 'reprint_piece', 'prepare_replacement', 'slice_plate'):
+            if fn.__name__ in ('run_recipe', 'design_ornament', 'design_first_snow', 'render_model', 'make_repair_part', 'compose_plate', 'reprint_piece', 'prepare_replacement', 'slice_plate'):
                 result.append(Image(path=data['preview']))
             return result
         except Exception as exc:

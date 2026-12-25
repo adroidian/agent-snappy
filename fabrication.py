@@ -49,7 +49,8 @@ def asset(file, suffix):
 
 def list_recipes() -> dict:
     """List the built-in recipes. A custom model needs no recipe."""
-    return {'first_snow': {'input': 'name', 'output': 'four aligned STLs and plate preview'},
+    return {'ornament': {'tool': 'design_ornament', 'input': 'name, optional initial and bold', 'output': 'single STL and front view'},
+            'first_snow': {'input': 'name', 'output': 'four aligned STLs and plate preview'},
             'first_rain': {'input': 'name as pattern seed, diameter in mm', 'output': 'single-color pendant STL and preview'}}
 
 
@@ -69,6 +70,12 @@ def design_first_snow(design: Design) -> dict:
     if receipt['stage'] != 'designed' or receipt['printer_contact'] is not False or receipt['print_authorized'] is not False or not all(p.stat().st_size > 84 for p in parts):
         raise RuntimeError('Incomplete design')
     return dict(receipt, files=list(map(str,parts)), preview=str(folder/'Plate.png'))
+
+
+def design_ornament(name: str, initial: str | None = None, bold: StrictBool = False) -> dict:
+    """First Snow tree ornament. Keep name unchanged for revisions. Optional raised A-Z and thicker branches."""
+    from ornament import build
+    return build(name, initial, bold, fresh)
 
 
 def inspect_model(file: str) -> dict:
@@ -260,7 +267,7 @@ def make_repair_part(report: str, file: str, model: str) -> dict:
 def tools(host_start=None, *, simulation=None):
     """Return the operations granted by this host, not by arguments supplied to a tool."""
     from plate import compose_plate, reprint_piece
-    ops = [list_recipes, design_first_snow, run_recipe, inspect_model, render_model,
+    ops = [list_recipes, design_ornament, design_first_snow, run_recipe, inspect_model, render_model,
            compose_plate, reprint_piece,
            inspect_3mf, convert_3mf, slice_model, inspect_slice, estimate_material, list_printers,
            diagnose_stopped_print]
