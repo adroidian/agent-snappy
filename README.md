@@ -1,18 +1,24 @@
+![Agent Snappy — From chat to print. “A little bolder, with her initial?” An illustrated revision of Stella’s snowflake with an S at its center.](docs/chat-to-print.jpg)
+
 # Agent Snappy
 
-**Agent Snappy 0.4.0** · [Compose and slice](PLATE.md) · [Camera](VISION.md) · [Recorder handoff](RECORDER.md) · [Review and replace](HISTORY.md) · [Release notes](RELEASE.md)
+Design a 3D print with the agent already on your phone. Ask for a change, see the new render in chat, then decide what’s worth printing. Your computer handles the modeling and slicing.
 
-Describe an object in chat, review the render on your phone and refine it with your agent before committing to plastic. [Watch First Snow on the U1](https://www.youtube.com/watch?v=Y7C3D18tuBk).
+**[Get Snappy free](https://github.com/adroidian/agent-snappy/releases/tag/v0.4.0)** · [Try First Snow](https://aaron.kasnet.us/snow) · [Watch the First Snow card demo](https://www.youtube.com/watch?v=Y7C3D18tuBk)
 
-**[Agent setup and tool reference](agent.md) · [Portable skill](SKILL.md) · [First Rain](recipes/first_rain/README.md)**
+## Give this to your agent
 
-Bring your own agent and an STL, or start with one of two worked examples. The same tools run over MCP and the command line. Inspect and preview a model locally, prepare a U1 slice and, on a configured host, use the printer adapter. No mandatory messaging app. This kit is for 3D printing; it does not claim support for other fabrication equipment.
+> Read https://github.com/adroidian/agent-snappy/blob/main/agent.md and check what’s available. Ask before installing anything. Show me a 34 mm First Rain pendant named Ripple. Then show me the same design at 28 mm alongside it, at the same scale. Don’t connect to a printer.
 
-Custom models need separate CAD tools. For attended U1 printing, [use your agent’s existing conversation](printer/APPROVAL.md). The agent can choose native actions or a one-time plain-text reply from the methods its host supports. Telegram is an [optional example](printer/TELEGRAM.md), not a dependency. The host must authenticate the maker and connect its messaging service.
+Bring a trusted STL or start with [First Rain](recipes/first_rain/README.md) or [First Snow](recipes/first_snow/README.md). The snowflake above illustrates a custom edit: adding a monogram takes separate CAD tools. You can inspect and render models without a printer.
 
-The QR opens the public First Snow player. The name is visible in the link. For offline playback use `Play-melody.html`. To self-host, serve `FirstSnow.html` over HTTPS and set `SNAPPY_MELODY_URL` to its short URL before generation. Verify the link and playback before printing.
+## Set up your workshop
 
-Original Agent Snappy code is MIT licensed (LICENSE). Third-party tools, assets and libraries retain their own licenses. Preserve embedded notices.
+- **Connect your agent:** [Setup and tool reference](agent.md) · [Portable skill](SKILL.md) · [What’s new in 0.4.0](RELEASE.md)
+- **Prepare a print:** [Compose a plate and slice](PLATE.md) · [Estimate material costs](MATERIAL.md)
+- **Follow a print:** [Camera checks](VISION.md) · [Private recorder](RECORDER.md) · [Review and replace one piece](HISTORY.md)
+
+Use MCP or the command line. For attended Snapmaker U1 printing, the host must [authenticate your approval](printer/APPROVAL.md) for the exact job. A design choice never starts a print. [Telegram](printer/TELEGRAM.md) is optional.
 
 ## Quick start without a printer
 
@@ -34,6 +40,8 @@ The JSON points to the STL and a preview rendered from its triangles. Supply you
 Configure a stdio MCP client with the absolute path to that Python interpreter as command and the absolute path to `snappy_mcp.py` as its single argument. Ensure Node is on PATH. Call `design_first_snow` with `{"design":{"name":"Winter"}}`. The response includes a plate preview and paths to four STL files under `~/SnappyDesigns` (override locally with `SNAPPY_OUTPUT`). The name is encoded in the QR link. This tool never connects to a printer. Run `python test_mcp_roundtrip.py` for a real client/server test. Review the render before preparing any physical job.
 
 First Snow is the first recipe: one name becomes a pair of snowflakes and a corresponding song card. No printer or Windows computer needed to generate the models. See SKILL.md for operating rules. Keep all output folders outside this package; never distribute operator configs, private names, logs or machine files.
+
+The QR opens the public First Snow player. The name is visible in the link. For offline playback use `Play-melody.html`. To self-host, serve `FirstSnow.html` over HTTPS and set `SNAPPY_MELODY_URL` to its short URL before generation. Verify the link and playback before printing.
 
 ## Inspect or convert a 3MF offline
 
@@ -78,3 +86,7 @@ python recipes/first_snow/test_recipe.py
 ```
 
 The optional historical slice and Orca export are not distributed. See [fixture instructions](RELEASE.md). Printer tests use simulations. Retain third-party notices embedded in the HTML player.
+
+## License
+
+Original Agent Snappy code is [MIT licensed](LICENSE). Third-party tools, assets and libraries retain their own licenses. Preserve embedded notices.
