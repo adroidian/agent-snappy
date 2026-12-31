@@ -1,0 +1,30 @@
+# Agent Snappy live bridge + Sprite workers: deployment settings.
+# Copy to a private env file or systemd EnvironmentFile. Never commit real values.
+
+# Bridge (runs on the host that serves the UI)
+PORT=8463
+SNAPPY_WORKSPACE_DIR=./workspace
+SNAPPY_SPRITE_BIN=sprite
+SNAPPY_SPRITE_ORG=
+SNAPPY_SPRITE_NAME=
+# Path to a file holding the Sprite API token. Keep it outside the repo, mode 0600.
+SNAPPY_SPRITE_TOKEN_FILE=
+# Moonraker base URL of the Snapmaker U1 on your LAN, e.g. http://printer.local
+SNAPPY_MOONRAKER_URL=
+SNAPPY_SPRITE_WORKSPACE=/home/sprite/workshop/snappy-workspace
+SNAPPY_SPRITE_PYTHON=python3
+SNAPPY_SPRITE_AGENT_TURN=/home/sprite/workshop/snappy-live/agent_turn.py
+SNAPPY_SPRITE_HANDOFF_DIR=/home/sprite/workshop/print-handoff
+
+# Workers (run on the Sprite)
+SNAPPY_LIVE_ROOT=/home/sprite/workshop/snappy-live
+SNAPPY_KIT_DIR=/home/sprite/workshop/snappy
+SNAPPY_KIT_PYTHON=/home/sprite/workshop/snappy/.venv/bin/python
+SNAPPY_VOICE_PYTHON=/home/sprite/workshop/voice/.venv/bin/python
+SNAPPY_VOICE_DEPS=/home/sprite/workshop/voice-deps/site
+SNAPPY_ORCA_DIR=/home/sprite/workshop/orca
+SNAPPY_BWRAP=/usr/bin/bwrap
+SNAPPY_HANDOFF_DIR=/home/sprite/workshop/print-handoff
+
+# e2e test
+SNAPPY_BASE_URL=http://127.0.0.1:8463
