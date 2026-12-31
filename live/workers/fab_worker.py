@@ -7,7 +7,7 @@ import os
 import sys
 from pathlib import Path
 
-sys.path.insert(0, os.environ.get("SNAPPY_KIT_DIR", f"/home/sprite/workshop/snappy"))
+sys.path.insert(0, os.environ.get("SNAPPY_KIT_DIR", "/home/sprite/workshop/snappy"))
 import fabrication
 
 def sha256_file(p: Path) -> str:

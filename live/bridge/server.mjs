@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(__dirname, "public");
 const SNAPSHOT_DIR = path.join(__dirname, "snapshots");
-// Deployment settings come from the environment; see live/config.example.env.
+// Deployment settings come from the environment; see live/config.example.txt.
 const WORKSPACE_DIR = process.env.SNAPPY_WORKSPACE_DIR || path.join(__dirname, "workspace");
 const SPRITE_WORKSPACE = process.env.SNAPPY_SPRITE_WORKSPACE || "/home/sprite/workshop/snappy-workspace";
 const CONFIG_PATH = path.join(__dirname, "config.json");

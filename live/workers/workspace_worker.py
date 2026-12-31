@@ -14,7 +14,7 @@ import numpy as np
 import trimesh
 from PIL import Image, ImageDraw
 
-WORKSPACE = Path(os.environ.get("SNAPPY_SPRITE_WORKSPACE", f"/home/sprite/workshop/snappy-workspace"))
+WORKSPACE = Path(os.environ.get("SNAPPY_SPRITE_WORKSPACE", "/home/sprite/workshop/snappy-workspace"))
 U1_MAX = (270.0, 270.0, 270.0)
 SUPPORTED_EXTS = {".stl", ".3mf", ".obj", ".step", ".stp"}
 
@@ -1038,12 +1038,253 @@ def transform_model(req: dict) -> dict:
     return _save_mapped(parts, Path(req["out_dir"]), str(req.get("title") or path.stem),
                         str(req.get("source_file") or path.name), ", ".join(notes) or "adjusted", side)
 
+
+def render_starter(path, title, note="upright"):
+    from PIL import ImageFont
+    mesh = trimesh.load(str(path), force="mesh")
+    w, h = 1280, 960
+    tris = np.asarray(mesh.triangles, dtype=float)
+    heart = "heart" in str(title).lower()
+    if heart:
+        right = np.array([1.0, 0.0, 0.0])
+        elev = math.radians(68)
+        toward = np.array([0.0, -math.cos(elev), math.sin(elev)])
+    else:
+        az = math.radians(-25)
+        elev = math.radians(18)
+        toward = np.array([math.sin(az)*math.cos(elev), -math.cos(az)*math.cos(elev), math.sin(elev)])
+        right = np.array([math.cos(az), math.sin(az), 0.0])
+    up = np.cross(toward, right)
+
+    proj = np.stack([tris @ right, -(tris @ up)], axis=-1)
+    depth = tris @ toward
+    lo = proj.reshape(-1, 2).min(axis=0)
+    hi = proj.reshape(-1, 2).max(axis=0)
+    scale = min(1080.0 / max(hi[0]-lo[0], 1e-6), 780.0 / max(hi[1]-lo[1], 1e-6))
+    xy = (proj - (lo+hi)/2) * scale + np.array([w/2, h/2])
+
+    canvas = np.empty((h, w, 3), dtype=np.uint8)
+    canvas[:] = (255, 243, 208)
+    zbuf = np.full((h, w), -np.inf, dtype=np.float32)
+    normals = np.cross(tris[:, 1]-tris[:, 0], tris[:, 2]-tris[:, 0])
+    lens = np.linalg.norm(normals, axis=1)
+    light = toward * 0.65 - right * 0.35 + up * 0.65
+    light /= np.linalg.norm(light)
+    unit = normals / np.maximum(lens[:, None], 1e-12)
+    visible = (unit @ toward) > 0
+    shades = np.clip(0.43 + 0.57*np.maximum(unit @ light, 0), 0, 1)
+    base = np.array([239, 108, 165] if heart else [65, 157, 185], dtype=float)
+
+    for i in np.flatnonzero(visible & (lens > 1e-12)):
+        a, b, c = xy[i]
+        xmin=max(0,int(math.floor(min(a[0],b[0],c[0]))))
+        xmax=min(w-1,int(math.ceil(max(a[0],b[0],c[0]))))
+        ymin=max(0,int(math.floor(min(a[1],b[1],c[1]))))
+        ymax=min(h-1,int(math.ceil(max(a[1],b[1],c[1]))))
+        if xmin>xmax or ymin>ymax:
+            continue
+        den=(b[1]-c[1])*(a[0]-c[0])+(c[0]-b[0])*(a[1]-c[1])
+        if abs(den)<1e-10:
+            continue
+        xx=np.arange(xmin,xmax+1,dtype=np.float32)[None,:]+.5
+        yy=np.arange(ymin,ymax+1,dtype=np.float32)[:,None]+.5
+        w0=((b[1]-c[1])*(xx-c[0])+(c[0]-b[0])*(yy-c[1]))/den
+        w1=((c[1]-a[1])*(xx-c[0])+(a[0]-c[0])*(yy-c[1]))/den
+        w2=1-w0-w1
+        dz=depth[i]
+        zz=w0*dz[0]+w1*dz[1]+w2*dz[2]
+        reg=zbuf[ymin:ymax+1,xmin:xmax+1]
+        mask=(w0>=-1e-6)&(w1>=-1e-6)&(w2>=-1e-6)&(zz>=reg)
+        if mask.any():
+            reg[mask]=zz[mask]
+            canvas[ymin:ymax+1,xmin:xmax+1][mask]=np.clip(base*shades[i],0,255).astype(np.uint8)
+
+    im=Image.fromarray(canvas)
+    draw=ImageDraw.Draw(im)
+    font=ImageFont.load_default(size=26)
+    ext=mesh.extents
+    draw.text((24,20),f"{ext[0]:.1f} x {ext[1]:.1f} x {ext[2]:.1f} mm · {note}",fill="#102644",font=font)
+    buf=io.BytesIO()
+    im.save(buf,"PNG",compress_level=3)
+    return base64.b64encode(buf.getvalue()).decode("ascii")
+
 def render_existing(req: dict) -> dict:
+    if req.get("starter_title"):
+        try:
+            preview = render_starter(req["stl_path"], req["starter_title"], str(req.get("orientation") or "upright"))
+            cache = Path(req["stl_path"]).parent / "preview-light-v2.png"
+            cache.write_bytes(base64.b64decode(preview))
+            return {"ok": True, "preview_png_base64": preview}
+        except Exception as exc:
+            print("Starter preview:", exc, file=sys.stderr)
     parts, side = _mapped_load(Path(req["stl_path"]))
     if not parts:
         return _unmapped_render_existing(req)
     return {"ok": True, "preview_png_base64": _render_mapped(parts, str(req.get("orientation") or "upright"))}
 
+
+
+# --- Multi-plate & alias-aware workspace extensions ---
+_base_list_files = list_files
+_base_main = main
+
+def list_files(query: str = "") -> dict:
+    WORKSPACE.mkdir(parents=True, exist_ok=True)
+    items = []
+    qtoks = _tokens(query or "")
+    ql = (query or "").strip().lower()
+    for p in sorted(WORKSPACE.iterdir()):
+        if not p.is_file() or p.suffix.lower() not in SUPPORTED_EXTS:
+            continue
+        st = p.stat()
+        meta = {}
+        side = p.with_name(p.name + ".slots.json")
+        if side.is_file():
+            try:
+                m = json.loads(side.read_text())
+                by_name = m.get("parts_by_name") or {}
+                roof_n = sum(1 for k in by_name if k.lower().startswith("roof_"))
+                meta = {
+                    "aliases": m.get("aliases") or [],
+                    "description": m.get("description") or "",
+                    "part_count": len(by_name),
+                    "roof_part_count": roof_n,
+                    "body_part_count": len(by_name) - roof_n,
+                }
+            except Exception:
+                pass
+        score = 0
+        if qtoks:
+            ntoks = _tokens(p.stem)
+            for al in meta.get("aliases") or []:
+                ntoks |= _tokens(al)
+            ntoks |= _tokens(meta.get("description") or "")
+            overlap = qtoks & ntoks
+            sub = sum(1 for qt in qtoks if qt in p.name.lower() or any(qt in al.lower() for al in (meta.get("aliases") or [])))
+            exact_alias = 25 if ql and any(ql == al.lower() for al in (meta.get("aliases") or [])) else 0
+            score = len(overlap) * 10 + sub * 3 + exact_alias
+        item = {
+            "name": p.name,
+            "ext": p.suffix.lower(),
+            "bytes": st.st_size,
+            "mtime": int(st.st_mtime),
+            "score": score,
+        }
+        if meta:
+            item.update(meta)
+        items.append(item)
+    if qtoks:
+        matched = [x for x in items if x["score"] > 0]
+        matched.sort(key=lambda x: (-x["score"], -x["mtime"]))
+        return {"ok": True, "workspace": str(WORKSPACE), "query": query, "files": matched or items, "matched_count": len(matched)}
+    items.sort(key=lambda x: -x["mtime"])
+    return {"ok": True, "workspace": str(WORKSPACE), "files": items, "matched_count": len(items)}
+
+
+def _match_part_group(name: str, group: str, part_names: list[str] | None = None) -> bool:
+    if part_names:
+        low = {n.lower() for n in part_names}
+        return name.lower() in low
+    g = (group or "roof").strip().lower()
+    nl = name.lower()
+    if g in ("roof", "top", "lid", "roof_*"):
+        return nl.startswith("roof_") or "roof" in nl
+    if g in ("body", "walls", "base", "main", "main body"):
+        return not (nl.startswith("roof_") or "roof" in nl)
+    if g in ("speckles", "speckle"):
+        return "speckle" in nl
+    if g in ("face", "eyes", "mouth"):
+        return any(k in nl for k in ("eye", "mouth"))
+    return g in nl
+
+
+def split_parts(req: dict) -> dict:
+    src_name = str(req.get("source_file") or "")
+    if not src_name and req.get("stl_path"):
+        sp = Path(req["stl_path"]).parent / "model.parts.json"
+        if sp.is_file():
+            src_name = str(json.loads(sp.read_text()).get("source_file") or "")
+    if not src_name:
+        listing = list_files("house")
+        if listing.get("files"):
+            src_name = listing["files"][0]["name"]
+    src = WORKSPACE / src_name
+    if not src.is_file() or src.suffix.lower() != ".3mf":
+        return {"ok": False, "error": f"Multi-part 3MF source not found: {src_name}"}
+
+    parts = _load_3mf_parts(src)
+    mapping = _workspace_mapping(src)
+    if mapping is not None:
+        parts = _apply_workspace_mapping(parts, mapping)
+
+    group = str(req.get("group") or "roof")
+    explicit_names = req.get("part_names") if isinstance(req.get("part_names"), list) else None
+    p2_parts = [p for p in parts if _match_part_group(p["name"], group, explicit_names)]
+    p1_parts = [p for p in parts if not _match_part_group(p["name"], group, explicit_names)]
+    if not p2_parts or not p1_parts:
+        return {"ok": False, "error": f"Split group '{group}' did not divide the {len(parts)} parts (matched {len(p2_parts)}, remaining {len(p1_parts)})."}
+
+    out_dir = Path(req["out_dir"])
+    out_dir.mkdir(parents=True, exist_ok=True)
+    p1_flip = bool(req.get("plate1_flip", False))
+    p2_flip = bool(req.get("plate2_flip", False))
+    p1_label = str(req.get("plate1_label") or ("Body" if group.lower() in ("roof", "top", "lid") else "Remaining"))
+    p2_label = str(req.get("plate2_label") or ("Roof" if group.lower() in ("roof", "top", "lid") else group.title()))
+
+    def _export_group(grp, subdir, title, flip):
+        if flip:
+            mat = trimesh.transformations.rotation_matrix(math.pi, [1, 0, 0])
+            for item in grp:
+                item["mesh"].apply_transform(mat)
+        note = "flipped upside down" if flip else "upright"
+        meta = {
+            "source_file": src.name,
+            "source_parts": len(grp),
+            "roof_parts": sum(1 for item in grp if item["name"].lower().startswith("roof_")),
+            "names": [item["name"] for item in grp],
+            "part_slots": [{"name": item["name"], "slot": item["slot"]} for item in grp],
+        }
+        if mapping is not None:
+            art = _save_mapped(grp, subdir, title, src.name, note, meta)
+        else:
+            art = _export_parts(grp, subdir, title, src.name, note)
+        art["part_names"] = meta["names"]
+        return art
+
+    stem = src.stem
+    art1 = _export_group(p1_parts, out_dir / "plate1", f"{stem} (Plate 1: {p1_label})", p1_flip)
+    art2 = _export_group(p2_parts, out_dir / "plate2", f"{stem} (Plate 2: {p2_label})", p2_flip)
+    art1["plate_number"] = 1
+    art1["plate_label"] = p1_label
+    art2["plate_number"] = 2
+    art2["plate_label"] = p2_label
+    return {
+        "ok": True,
+        "source_file": src.name,
+        "plate1": art1,
+        "plate2": art2,
+    }
+
+
+def main():
+    req = json.loads(sys.stdin.read() or "{}")
+    action = req.get("action")
+    try:
+        if action == "list":
+            out = list_files(str(req.get("query") or ""))
+        elif action == "open":
+            out = open_file(str(req.get("query") or req.get("filename") or ""), Path(req["out_dir"]))
+        elif action == "render":
+            out = render_existing(req)
+        elif action == "transform":
+            out = transform_model(req)
+        elif action == "split_parts":
+            out = split_parts(req)
+        else:
+            out = {"ok": False, "error": f"Unknown workspace action: {action}"}
+    except Exception as exc:
+        out = {"ok": False, "error": str(exc)}
+    print(json.dumps(out))
 
 if __name__ == "__main__":
     main()

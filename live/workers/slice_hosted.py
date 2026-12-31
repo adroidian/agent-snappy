@@ -16,7 +16,7 @@ import sys
 import time
 
 ROOT = Path(os.environ.get('SNAPPY_LIVE_ROOT', str(Path(__file__).resolve().parent)))
-INSTALL = Path(os.environ.get('SNAPPY_ORCA_DIR', f'/home/sprite/workshop/orca'))
+INSTALL = Path(os.environ.get('SNAPPY_ORCA_DIR', '/home/sprite/workshop/orca'))
 BWRAP = Path(os.environ.get('SNAPPY_BWRAP', '/usr/bin/bwrap'))
 PRESETS = ROOT / 'slice-presets-proven'
 PRESET_SHA = {
@@ -43,7 +43,7 @@ def need(ok, msg):
 
 
 def _stl_bounds_and_overhang(stl_path: Path) -> dict:
-    py = os.environ.get("SNAPPY_KIT_PYTHON", f"/home/sprite/workshop/snappy/.venv/bin/python")
+    py = os.environ.get("SNAPPY_KIT_PYTHON", "/home/sprite/workshop/snappy/.venv/bin/python")
     code = (
         "import json, sys, numpy as np, trimesh;"
         "m = trimesh.load(sys.argv[1], force='mesh');"
@@ -185,6 +185,35 @@ def slice_parts(parts, revision, enable_supports=None, timeout=TIMEOUT, settings
                     proc_cfg['wipe_tower_y'] = [str(wy)]
                     prime_tower_disabled_for_fit = False
                     break
+            if prime_tower_disabled_for_fit:
+                # Pure stdlib 3MF vertex check: if the model is hollow in the center (e.g. house body without roof), place the prime tower inside the center void.
+                try:
+                    import zipfile, xml.etree.ElementTree as ET
+                    cx_t, cy_t = 130.0, 115.0
+                    pts = []
+                    for st_item in staged:
+                        st_p = out / st_item['name']
+                        if st_p.suffix.lower() == '.3mf':
+                            with zipfile.ZipFile(st_p) as zf:
+                                for nm in zf.namelist():
+                                    if nm.endswith('.model'):
+                                        root = ET.fromstring(zf.read(nm))
+                                        for v in root.iter():
+                                            if v.tag.endswith('vertex'):
+                                                pts.append((float(v.attrib['x']), float(v.attrib['y'])))
+                    if pts:
+                        xs = [q[0] for q in pts]
+                        ys = [q[1] for q in pts]
+                        mid_x = (min(xs) + max(xs)) / 2.0
+                        mid_y = (min(ys) + max(ys)) / 2.0
+                        hits = sum(1 for x, y in pts if abs((x - mid_x + 135.0) - cx_t) < 35.0 and abs((y - mid_y + 135.0) - cy_t) < 35.0)
+                        if hits == 0:
+                            proc_cfg['enable_prime_tower'] = '1'
+                            proc_cfg['wipe_tower_x'] = [str(cx_t)]
+                            proc_cfg['wipe_tower_y'] = [str(cy_t)]
+                            prime_tower_disabled_for_fit = False
+                except Exception:
+                    pass
     else:
         if len(slots_used) > 1 and str(proc_cfg.get('enable_prime_tower', '0')) in ('1', 'true', 'True'):
             if (room_x / 2.0) < tower_w + 2.0 and (room_y / 2.0) < tower_w + 2.0:

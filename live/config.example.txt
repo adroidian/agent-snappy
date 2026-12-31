@@ -28,3 +28,4 @@ SNAPPY_HANDOFF_DIR=/home/sprite/workshop/print-handoff
 
 # e2e test
 SNAPPY_BASE_URL=http://127.0.0.1:8463
+SNAPPY_STT_MODEL_DIR=
