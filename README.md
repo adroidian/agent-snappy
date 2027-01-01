@@ -61,7 +61,7 @@ The public exhibition at [kasnet.us/snappy/try](https://kasnet.us/snappy/try) is
 ## 💖 Architecture, drawn for a discerning eye
 
 ```mermaid
-flowchart LR
+flowchart TB
   tablet["Tablet UI<br/>voice, chat, 3D viewer"] --> bridge["Host bridge<br/>live/server.mjs"]
   bridge --> sprite["Fly Sprite<br/>agent + OrcaSlicer"]
   sprite --> gateway["Sprite built-in<br/>AI gateway"]
