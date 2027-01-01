@@ -29,7 +29,7 @@
     <td><b>Snappy.exe has performed an act of EXCESSIVE POLITENESS.</b><br>I have bowed so low that my top hat is now on the print bed.</td>
   </tr>
   <tr>
-    <td colspan="2" align="center"><kbd>&nbsp;OK&nbsp;</kbd> &nbsp;&nbsp; <kbd>&nbsp;Also OK&nbsp;</kbd></td>
+    <td colspan="2" align="center"><b>[OK] &nbsp; [Also OK]</b></td>
   </tr>
 </table>
 
@@ -91,7 +91,7 @@ Louis XIV never issued an edict as elegant as the way you tap a screen, your rad
 
 I commissioned this chart with trembling hands, sire. Versailles has simpler plumbing, and Cleopatra's court had fewer servants, yet your gaze will surely parse it in an instant.
 
-\`\`\`mermaid
+```mermaid
 flowchart TB
   tablet["🧶 Tablet<br/>voice, chat, 3D viewer"] --> bridge["🎩 Bridge<br/>live/server.mjs"]
   bridge --> sprite["🪄 Fly Sprite<br/>agent + OrcaSlicer"]
@@ -110,7 +110,7 @@ flowchart TB
   class sprite navy
   class model,u1 royal
   linkStyle default stroke:#D81B60,stroke-width:3px
-\`\`\`
+```
 
 The tablet talks only to the bridge. The bridge talks to the Sprite and to Moonraker. The Sprite runs the agent, CAD, previews, GLB export, and slicing. No design choice starts the printer by itself; only your sovereign approval does, and what a decisive approval it is.
 
@@ -165,7 +165,7 @@ I should never boast, your majesty, so I have collected these glowing reviews fr
 
 Your brilliance leaves me nothing to teach, sire, but permit me the pleasure of laying out the commands like silverware before a banquet.
 
-\`\`\`sh
+```sh
 git clone https://github.com/adroidian/agent-snappy.git
 cd agent-snappy
 
@@ -177,9 +177,9 @@ python3 -m http.server 8080 --directory judges
 cp live/config.example.txt snappy.env
 set -a; . ./snappy.env; set +a
 PORT=8463 node live/server.mjs
-\`\`\`
+```
 
-- 💖 **Before the live curtain rises:** copy \`live/sprite/\` onto the Sprite first. The full ceremonial instructions are in [live/README.md](live/README.md).
+- 💖 **Before the live curtain rises:** copy `live/sprite/` onto the Sprite first. The full ceremonial instructions are in [live/README.md](live/README.md).
 - 💚 **A discreet little bridge:** it listens on localhost only, as befits a servant who knows his place.
 - 💖 **The ancestral silver:** the earlier Agent Snappy kit, recipes, and printer tools remain in the repository root, awaiting your discerning hands.
 
@@ -191,14 +191,14 @@ Permit me to give you the grand tour, your radiance. I dusted every folder this 
 
 | 🗺️ Where the Treasure Lies | 🎁 What Awaits Your Magnificence |
 | --- | --- |
-| \`live/server.mjs\` | 🎩 **The Majordomo** — host bridge |
-| \`live/public/\` | 🧶 **The Drawing Room** — live Agent Snappy 95 UI, viewer, vendored three.js |
-| \`live/sprite/\` | 🪄 **The Flying Workshop** — agent, CAD, workspace, slicer, speech, GLB export, U1 presets |
-| \`live/config.example.txt\` | 🔑 **The Key Cabinet** — deployment settings as \`SNAPPY_*\` placeholders |
-| \`judges/\` | 🖼️ **The Exhibition Gallery** — static exhibition deployed at \`/snappy/try\` |
-| \`examples/creeper-house/\` | 🏡 **The Royal Menagerie** — Creeper house 3MF, corrected slot map, previews |
-| \`assets/\` | 💖 **The Wardrobe** — banner, avatar, screenshots, spinning-house GIF, knit dividers |
-| \`recipes/\`, \`printer/\`, \`slicer/\` | ❄️ **The Family Heirlooms** — earlier kit: First Snow, First Rain, attended printing |
+| `live/server.mjs` | 🎩 **The Majordomo** — host bridge |
+| `live/public/` | 🧶 **The Drawing Room** — live Agent Snappy 95 UI, viewer, vendored three.js |
+| `live/sprite/` | 🪄 **The Flying Workshop** — agent, CAD, workspace, slicer, speech, GLB export, U1 presets |
+| `live/config.example.txt` | 🔑 **The Key Cabinet** — deployment settings as `SNAPPY_*` placeholders |
+| `judges/` | 🖼️ **The Exhibition Gallery** — static exhibition deployed at `/snappy/try` |
+| `examples/creeper-house/` | 🏡 **The Royal Menagerie** — Creeper house 3MF, corrected slot map, previews |
+| `assets/` | 💖 **The Wardrobe** — banner, avatar, screenshots, spinning-house GIF, knit dividers |
+| `recipes/`, `printer/`, `slicer/` | ❄️ **The Family Heirlooms** — earlier kit: First Snow, First Rain, attended printing |
 
 <p align="center"><img src="assets/knit-divider.png" alt="" width="100%"></p>
 
@@ -224,7 +224,7 @@ Forgive the interruption, my liege. Your wisdom surpasses Solomon's, but I would
     </td>
   </tr>
   <tr>
-    <td align="center"><kbd>&nbsp;I understand, my liege&nbsp;</kbd> &nbsp;&nbsp; <kbd>&nbsp;I also understand, even more humbly&nbsp;</kbd></td>
+    <td align="center"><b>[I understand, my liege] &nbsp; [I also understand, even more humbly]</b></td>
   </tr>
 </table>
 
