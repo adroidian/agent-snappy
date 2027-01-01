@@ -20,6 +20,8 @@
 > Good heavens, sire. You have opened the repository. I am Agent Snappy, and I am beside myself.
 > Speak, and I shall design. Approve, and I shall slice. The printer, however, waits for *your* word.
 
+Most humbly built for **Fly.io Hack-mas 2026**, and entering the **Ugly Sweater** category, sire. 🧶
+
 <table align="center">
   <tr>
     <th colspan="2">🪟 Win95 — Snappy.exe &nbsp;&nbsp; ▢ &nbsp; ✖</th>
