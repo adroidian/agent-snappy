@@ -9,11 +9,12 @@ SNAPPY_SPRITE_ORG=
 SNAPPY_SPRITE_NAME=
 # Path to a file holding the Sprite API token. Keep it outside the repo, mode 0600.
 SNAPPY_SPRITE_TOKEN_FILE=
-# Moonraker base URL of the Snapmaker U1 on your LAN, e.g. http://printer.local
+# Moonraker base URL of the Snapmaker U1 on your LAN, e.g. http://SNAPPY_PRINTER_HOST
 SNAPPY_MOONRAKER_URL=
 SNAPPY_SPRITE_WORKSPACE=/home/sprite/workshop/snappy-workspace
 SNAPPY_SPRITE_PYTHON=python3
 SNAPPY_SPRITE_AGENT_TURN=/home/sprite/workshop/snappy-live/agent_turn.py
+SNAPPY_SPRITE_GLB_EXPORT=/home/sprite/workshop/snappy-live/glb_export.py
 SNAPPY_SPRITE_HANDOFF_DIR=/home/sprite/workshop/print-handoff
 
 # Workers (run on the Sprite)
@@ -29,3 +30,4 @@ SNAPPY_HANDOFF_DIR=/home/sprite/workshop/print-handoff
 # e2e test
 SNAPPY_BASE_URL=http://127.0.0.1:8463
 SNAPPY_STT_MODEL_DIR=
+SNAPPY_E2E_EVIDENCE=e2e-evidence.json

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Snappy 3D kit shortcut worker on the hosted Sprite (pendant, ornament, snowflake)."""
+"""Snappy 3D kit shortcut worker on hosted Sprite (pendant, ornament, snowflake)."""
 import base64
 import hashlib
 import json

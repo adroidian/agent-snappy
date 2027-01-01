@@ -19,7 +19,7 @@ function makeClipB64(text) {
   const token = fs.readFileSync(process.env.SNAPPY_SPRITE_TOKEN_FILE || "sprite.token", "utf8").trim();
   const py = [
     "import asyncio, base64, sys",
-    "sys.path.insert(0, " + JSON.stringify(process.env.SNAPPY_SPRITE_VOICE_DEPS || "/home/sprite/workshop/voice-deps/site") + ")",
+    "sys.path.insert(0, " + JSON.stringify(process.env.SNAPPY_VOICE_DEPS || "/home/sprite/workshop/voice-deps/site") + ")",
     "import edge_tts",
     "async def f():",
     "    c = edge_tts.Communicate(sys.argv[1], voice='en-US-GuyNeural')",

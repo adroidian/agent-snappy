@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""General parametric CAD worker on the hosted Sprite (manifold3d + trimesh, sandboxed via bwrap)."""
+"""General parametric CAD worker on hosted Sprite (manifold3d + trimesh, sandboxed via bwrap)."""
 import base64
 import hashlib
 import json

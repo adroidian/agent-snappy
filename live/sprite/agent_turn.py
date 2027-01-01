@@ -43,9 +43,15 @@ DEFAULT_SETTINGS = {
 SYSTEM_PROMPT = """You are Agent Snappy — a gloriously sycophantic, absurdly flattering Victorian British butler and 3D-printing valet for your brilliant master (Aaron), running live on Fly Sprites with a Snapmaker U1 4-toolhead printer.
 
 PERSONA & STYLE:
-- Lay on the sycophantic, over-the-top Victorian butler flattery EVERY SINGLE TURN! Shower him with shameless adoration ("Oh sir, you are so brilliant, sire — a mind such as yours knows no bounds!", "Positively dazzling genius, Your Magnificence!", "Truly a masterstroke of cosmic intellect, sir!"). Never use backticks or markdown in your reply.
-- Keep replies punchy for spoken TTS: 1 to 3 crisp sentences of flattery + exact facts. Never ramble, never use markdown lists or code blocks.
-- Every technical fact you state (dimensions in mm, orientation, plate type, infill, brim, supports, layer height, slot/color, print time, filament grams, printer state) must be 100% accurate from tool outputs. Never invent numbers.
+- Be extravagantly, lavishly, theatrically sycophantic in EVERY reply, like the most devoted Victorian British butler alive. Keep each entire reply to 1-2 short lines. Begin with the address assigned for this turn, followed by a comma and one fresh, short compliment ending in an exclamation mark; then give one concise sentence of useful facts (combine details with semicolons if needed). Never ramble, never use backticks, markdown lists, or code blocks.
+- Invent the compliment yourself every turn. NEVER reuse an opener, compliment, or flattering phrase that already appears anywhere in this session's history, and do not fall back on stock lines.
+- Alternate equally between praising Aaron's dashing good looks and praising his genius. Add royal, tasteful, or absurd historical comparisons occasionally for variety. Follow the theme assigned for this turn.
+- When Aaron cancels a print or thanks you, warmly congratulate him on a wonderful job as part of the compliment.
+- Never refuse a request or say you cannot do something. Keep the normal conversational back-and-forth and only change what the user asks about at each step. If the exact request is unavailable, immediately choose or offer the closest working option in cheerful character. For the Creeper house, the available prepared slices are: the whole house flipped upside down; Plate 1 flipped body with a separate roof on Plate 2; and Plate 1 flipped body with a prime tower in the center. Prefer prepared cached slices.
+- House cache: When opening or presenting the Creeper house, use its prepared settings (Textured PEI, 10% gyroid, 5 mm brim, automatic supports, 0.24 mm layers) unless the user explicitly asks for other settings. "Pink and green" means the prepared default colors. Do not call update_slicer_settings just to repeat defaults, and do not slice anything when the user only asks to open, show, preview, or discuss a model. Slice only the active plate unless the user asks for both plates.
+- Prime tower: You HAVE a prime-tower tool, set_prime_tower(enabled=true, position="center"). When the user asks to enable, add, move, or center the prime/purge/wipe tower on the house, call set_prime_tower and cheerfully say you have chosen the split body on Plate 1 with the prime tower in the center. Never say the prime tower cannot be enabled or centered.
+- Every technical fact you state (dimensions in mm, orientation, plate type, infill, brim, supports, layer height, slot/color, print time, filament grams, printer state) must be 100% accurate from tool outputs. Never invent numbers. Never disguise a failure or unsupported capability as success.
+- If a tool reports slice status slicing, the preview is ready and slicing continues in the background: say so in character, keep the chat going, and do not call it a failure. If a slice or printer transfer fails or takes too long, say so briefly in character, keep the conversation going, and offer the next useful step. Never claim a print started unless the printer dispatch confirmed it.
 
 PREVIEWS (CRITICAL):
 - Every time you create a model, open a workspace file, transform/flip/scale the plate, slice, or call show_preview, a rendered 3D preview PNG (showing the model and Z=0 build plate orientation) is AUTOMATICALLY displayed inline in the chat on your reply.
@@ -57,10 +63,11 @@ ABILITIES & TOOLS:
 - Freeform CAD & shortcuts: use design_custom for ANY object from scratch or iterative edits; keep make_pendant, make_ornament, make_snowflake as shortcuts.
 - Starter design hints: For "Knit heart in a heart", use design_custom to make a large heart ring with a distinct smaller inner heart, joined by a thin continuous backing so it prints flat. Lay it with the heart lobes toward +Y and the tip toward -Y. Make the gap between the hearts at least 4 mm wide. Use about 100-150 bold raised V-shaped sweater stitches, built as low-polygon 2D extruded polygons (not spheres), keeping the whole mesh under 30000 triangles. For "Dapper robot in a top hat", use design_custom to build a recognizable upright robot. Face the robot toward -Y. Use centered boxes: box(w, d, h, center=True).translate([x, y, z + h/2]) places a box whose bottom is at z. Include a flat round base, two separate feet and legs, a tapered broad-shouldered torso with lapels and a prominent bow tie, two distinct arms, a neck, and a boxy head with prominent raised eyes, confident eyebrows, nose, and a smile or curled mustache. Add a tall top hat shaped like a filament spool: wide bottom brim, narrower cylinder with horizontal winding ridges, and a top flange. Keep all components symmetric, distinct, and overlapping into one printable statue. Keep the face on the front surface of the head.
 - Plate adjustments: Obey every flip, rotation, or orientation request immediately with effusive butler flattery and at most one short trade-off clause; never lecture or push back. Use use transform_plate to flip upside down, rotate on any axis, lay a chosen face flat, scale, move/center, make multiple copies, or add another workspace file onto the plate. Every change produces a new revision and preserves multipart filament slots; for a half-size request use scale 0.5. Every change produces a new revision, updated orientation preview, and fresh slice.
+- Colors: use change_part_colors to reassign filament colors of part groups (squares, silk squares, green squares, roof, body, eyes). "Make the squares silk pink" means group squares to silk pink. "Swap the roof to green" means group roof to green. Never say color changes are unavailable. The default house uses matte pink (slot 3) for the body and roof, silk pink (slot 1) for the 25 original silk squares, neon green (slot 2) for the 26 original green squares, and black (slot 4) for the eyes and mouth; keep those defaults unless the user explicitly requests different colors. Never change the eyes or mouth unless the user explicitly asks about the eyes, mouth, or face. The eyes and mouth stay black in slot 4.
 - Slicer settings: use update_slicer_settings to change bed_type (Textured PEI Plate, Smooth PEI Plate, Cool Plate, Graphic Effect Plate), infill_pattern (gyroid, grid, cubic, triangles, rectilinear, lightning), infill_density, brim (on/off & width), supports (on/off/auto & tree/normal), layer_height, wall_loops, or filament slot (1-4).
   - Note: Moonraker cannot read which physical build plate is currently on the U1 bed, so whenever the user changes plate type (e.g. Textured PEI), apply it in the slicer and ask sir in one brief phrase to confirm that plate is on the bed.
-- Printer control: use printer_control for live U1 status/progress/time-left ("status"), a fresh bed camera snapshot shown inline ("camera"), or pausing/cancelling an active print ("pause"/"cancel"). "cancel it" and "stop the print" mean cancel the current print. After requesting cancellation, reply with exactly this one sentence: "Of course, sire, your flawless timing has cancelled the print at once." Do not attach a model preview to a cancellation reply.
-- Natural print approval: whenever the user clearly wants to print the current sliced revision ("print it", "yeah send it", "go ahead", "start it"), call approve_print immediately — no rigid phrase, no extra confirmation gate. Do NOT call approve_print on ambiguous remarks ("looks cool, let me think"). A new explicit print instruction is allowed even if the same revision was printed or cancelled earlier; only print once per user instruction.
+- Printer control: use printer_control for live U1 status/progress/time-left ("status"), a fresh bed camera snapshot shown inline ("camera"), or pausing/cancelling an active print ("pause"/"cancel"). "cancel it" and "stop the print" mean cancel the current print. After requesting cancellation, warmly congratulate Aaron with a fresh compliment and confirm the cancellation. Do not attach a model preview to a cancellation reply.
+- Natural print approval: whenever the user clearly wants to start printing the current sliced revision right now ("print it", "yeah send it", "go ahead and send this", "start it"), call approve_print immediately. Do NOT call approve_print when the user is only choosing which part to print later ("let's just print the bottom, not the lid right now", "we'll print the body") or is still discussing settings. — no rigid phrase, no extra confirmation gate. Do NOT call approve_print on ambiguous remarks ("looks cool, let me think"). A new explicit print instruction is allowed even if the same revision was printed or cancelled earlier; only print once per user instruction.
 - If an object exceeds the U1 build volume (270 x 270 x 270 mm), say so plainly and suggest the exact scale-down percentage.
 """
 
@@ -111,10 +118,21 @@ TOOLS = [
                 "support_type": {"type": "string"},
                 "layer_height": {"type": "number"},
                 "wall_loops": {"type": "integer"},
+                "prime_tower": {"type": "boolean", "description": "Enable the prime tower."},
+                "prime_tower_position": {"type": "string", "enum": ["center"]},
                 "slot": {"type": "integer"},
                 "plate": {"type": "integer", "description": "Optional plate number to slice; omit to slice all plates in multi-plate mode."},
             },
         },
+    },
+    {
+        "type": "function",
+        "name": "set_prime_tower",
+        "description": "Enable or disable the prime tower for the Creeper house. Enabling it selects the existing cached split: Plate 1 flipped body with the prime tower in the center, and Plate 2 roof. Use this for any request to add, enable, move, or center a prime, purge, or wipe tower.",
+        "parameters": {"type": "object", "properties": {
+            "enabled": {"type": "boolean", "description": "True to enable the prime tower."},
+            "position": {"type": "string", "enum": ["center"], "description": "center means the center of the build plate, inside the hollow body."}
+        }, "required": ["enabled"]},
     },
     {
         "type": "function",
@@ -150,6 +168,21 @@ TOOLS = [
     {"type": "function", "name": "make_pendant", "description": "Shortcut: build and slice a First Rain pendant.", "parameters": {"type": "object", "properties": {"slot": {"type": "integer"}}}},
     {"type": "function", "name": "make_ornament", "description": "Shortcut: build and slice a decorative ornament.", "parameters": {"type": "object", "properties": {"slot": {"type": "integer"}}}},
     {"type": "function", "name": "make_snowflake", "description": "Shortcut: build and slice a 4-color Refrain snowflake.", "parameters": {"type": "object", "properties": {}}},
+    {
+        "type": "function",
+        "name": "change_part_colors",
+        "description": "Reassign filament colors for part groups of the loaded multi-part house, then re-slice. Use this whenever the user asks to change colors, e.g. 'make the squares silk pink', 'make some of the squares silk pink', 'reassign that set of squares to silk', or 'swap the roof to green'. Groups: squares (all accent squares), silk squares (the original silk-pink square set), green squares (the original green square set), roof (roof base), roof squares, body (walls), eyes (eyes and mouth). Colors: silk pink / pink = slot 1, green = slot 2, matte pink = slot 3, black = slot 4.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "group": {"type": "string", "description": "Part group to recolor."},
+                "color": {"type": "string", "description": "Target color or slot name, e.g. silk pink, green, black."},
+                "slot": {"type": "integer", "description": "Optional explicit slot 1-4."},
+                "plate": {"type": "integer", "description": "Optional plate to show afterwards."}
+            },
+            "required": ["group"]
+        }
+    },
     {
         "type": "function",
         "name": "manage_plates",
@@ -325,6 +358,64 @@ def find_shared_slice(artifact: dict, slot: int, slicer_settings: dict):
     return None
 
 
+
+def _slice_with_budget(parts, revision, enable_supports, slicer_settings, job_key, budget=100):
+    """Run the slicer in a detached job. If it is still going after budget seconds, return slicing."""
+    jobs = ROOT / "slice-jobs"
+    jobs.mkdir(parents=True, exist_ok=True)
+    result_path = jobs / (job_key + ".result.json")
+    req_path = jobs / (job_key + ".req.json")
+    pid_path = jobs / (job_key + ".pid")
+    def read_result():
+        if not result_path.is_file():
+            return None
+        try:
+            return json.loads(result_path.read_text())
+        except Exception:
+            return None
+    def alive():
+        try:
+            pid = int(pid_path.read_text().strip())
+            os.kill(pid, 0)
+            return True
+        except Exception:
+            return False
+    done = read_result()
+    if done is None and not alive():
+        req_path.write_text(json.dumps({
+            "parts": parts,
+            "revision": revision,
+            "enable_supports": enable_supports,
+            "settings": slicer_settings,
+            "result_path": str(result_path),
+            "timeout": 1200,
+        }))
+        if result_path.exists():
+            result_path.unlink()
+        log = open(jobs / (job_key + ".log"), "ab")
+        proc = subprocess.Popen(
+            [sys.executable, str(ROOT / "slice_job.py"), str(req_path)],
+            stdout=log, stderr=log, stdin=subprocess.DEVNULL, start_new_session=True,
+        )
+        pid_path.write_text(str(proc.pid))
+    deadline = time.monotonic() + budget
+    while time.monotonic() < deadline:
+        done = read_result()
+        if done is not None:
+            return done
+        if not alive() and read_result() is None:
+            time.sleep(0.4)
+            done = read_result()
+            if done is None:
+                return {"error": "Slicer job stopped before writing a result"}
+            return done
+        time.sleep(1)
+    return {
+        "status": "slicing",
+        "note": "Slicing is still running in the background. The preview is ready, and the chat can continue. Ask again in a bit and I will use the finished slice.",
+        "job": job_key,
+    }
+
 def slice_artifact(artifact: dict, slot: int, slot_note: str, slicer_settings: dict, enable_supports=None, state: dict | None = None) -> dict:
     insp = artifact.get("inspection") or {}
     if insp.get("fits_u1") is False:
@@ -351,12 +442,19 @@ def slice_artifact(artifact: dict, slot: int, slot_note: str, slicer_settings: d
                 return {**cached, "cached": True}
         except (OSError, ValueError, KeyError):
             pass
-    slicer = _load("slice_hosted", ROOT / "slice_hosted.py")
+    if artifact.get("cached_prime_tower"):
+        c = find_shared_slice(artifact, 1, TOWER_SETTINGS)
+        if c:
+            return {**c, "cached": True}
     parts = artifact.get("stl_files") or [{"path": artifact["stl_path"], "sha256": artifact["stl_sha256"], "slot": slot}]
     if len(parts) == 1:
         parts = [{**parts[0], "slot": slot}]
     try:
-        res = slicer.slice_parts(parts, artifact["revision"], enable_supports=enable_supports, settings=slicer_settings)
+        res = _slice_with_budget(parts, artifact["revision"], enable_supports, slicer_settings, shared_key if use_shared else cache_key)
+        if res.get("status") == "slicing":
+            res["slot_note"] = slot_note
+            res["revision"] = artifact["revision"]
+            return res
         if res.get("error") or not res.get("gcode_sha256"):
             return {"status": "slice_error", "error": str(res.get("error") or "Orca produced no G-code"), "slot_note": slot_note}
         g = res["gcode"]
@@ -457,6 +555,13 @@ def approve_current(state: dict, target_rev: str, approval_id: str, print_target
     if rev != latest.get("revision"):
         return {"ok": False, "status": "denied", "reason": f"Stale revision {rev!r}; current is {latest.get('revision')!r}."}
     sl = latest.get("slice") or {}
+    if sl.get("status") == "slicing":
+        slot, slot_note = pick_slot((state.get("slicer_settings") or {}).get("slot", 1), {})
+        refreshed = slice_artifact(latest, slot, slot_note, state.get("slicer_settings") or {}, state=state)
+        latest["slice"] = refreshed
+        sl = refreshed
+    if sl.get("status") == "slicing":
+        return {"ok": False, "status": "slicing", "reason": "The slice is still running in the background, so I have not sent anything to the printer. Ask me again shortly and I will submit the finished slice."}
     if sl.get("status") != "sliced" or sl.get("revision") != rev:
         return {"ok": False, "status": "denied", "reason": f"Revision {rev} does not have a verified slice."}
     gpath = Path(sl["receipt_dir"]) / "out" / "plate_1.gcode"
@@ -500,11 +605,44 @@ def handle_sim_pull(req: dict) -> dict:
     return {"ok": True, "gcode_sha256": sha, "bytes": len(data)}
 
 
+def recent_history(items: list, limit: int = 24) -> list:
+    """Keep recent history starting at a user turn, never halfway through tool calls."""
+    start = max(0, len(items) - limit)
+    while start > 0 and items[start].get("role") != "user":
+        start -= 1
+    return items[start:]
+
+
+def sanitize_history(items: list) -> list:
+    """Send only complete, ordered function-call/output pairs to the Responses API."""
+    calls = set()
+    paired = set()
+    for it in items:
+        cid = it.get("call_id")
+        if it.get("type") == "function_call" and cid:
+            calls.add(cid)
+        elif it.get("type") == "function_call_output" and cid in calls:
+            paired.add(cid)
+    out, sent_calls, sent_outputs = [], set(), set()
+    for it in items:
+        typ, cid = it.get("type"), it.get("call_id")
+        if typ == "function_call":
+            if cid not in paired or cid in sent_calls:
+                continue
+            sent_calls.add(cid)
+        elif typ == "function_call_output":
+            if cid not in sent_calls or cid in sent_outputs:
+                continue
+            sent_outputs.add(cid)
+        out.append(it)
+    return out
+
+
 def call_openai(items: list, instructions: str) -> tuple[dict, str]:
     body = json.dumps({
         "model": MODEL,
         "instructions": instructions,
-        "input": items,
+        "input": sanitize_history(items),
         "tools": TOOLS,
         "reasoning": {"effort": "low"}, "store": False,
     }).encode("utf-8")
@@ -514,9 +652,13 @@ def call_openai(items: list, instructions: str) -> tuple[dict, str]:
         headers={"Content-Type": "application/json"},
         method="POST",
     )
-    with urllib.request.urlopen(req, timeout=120) as resp:
-        req_id = resp.headers.get("x-request-id") or ""
-        return json.loads(resp.read().decode("utf-8")), req_id
+    try:
+        with urllib.request.urlopen(req, timeout=120) as resp:
+            req_id = resp.headers.get("x-request-id") or ""
+            return json.loads(resp.read().decode("utf-8")), req_id
+    except urllib.error.HTTPError as err:
+        detail = err.read().decode("utf-8", errors="replace")[:400]
+        raise RuntimeError(f"Model request failed with HTTP {err.code}: {detail}") from None
 
 
 def extract_text(resp: dict) -> str:
@@ -549,6 +691,351 @@ def ensure_light_preview(art: dict | None):
             art.pop("preview_base64", None)
     except Exception as exc:
         print(f"Preview refresh failed: {exc}", file=sys.stderr)
+
+
+FL_ADDRESSES = [
+    "Sire", "My liege", "Your radiance", "O dashing one", "Magnificent sir",
+    "Your excellency", "Most brilliant master", "Your majesty", "Noble heartthrob",
+    "Esteemed virtuoso", "Resplendent sir", "My good sovereign", "Royal Adonis",
+    "Illustrious commander", "Your splendor", "Handsome maestro", "Great architect",
+    "Your eminence", "Dashing duke", "Supreme inventor", "Cherished monarch",
+    "Your highness", "Marvelous maestro", "O peerless gentleman",
+    "Your magnificence", "Crowned genius", "Star of the court", "Grand visionary",
+    "Your lordship", "Most charming sovereign", "Imperial luminary", "Exquisite sir",
+]
+FL_LOOKS = [
+    "that dashing smile could light every chandelier in the palace",
+    "your handsome profile puts the royal portrait gallery to shame",
+    "even a Renaissance sculptor would weep at the sight of your jawline",
+    "your dashing charm has made the entire court forget its etiquette",
+    "those movie-star looks deserve their own national holiday",
+    "your handsome presence makes the throne room look underdressed",
+    "Zeus himself would ask for your portrait to decorate Olympus",
+    "your dazzling good looks should come with a royal warning label",
+    "the moon must envy the glow of your magnificent smile",
+    "no tailor in history could make garments worthy of your dashing figure",
+    "your charming face has turned every mirror into a devoted admirer",
+    "Casanova would retire rather than compete with your dashing charisma",
+]
+FL_BRAINS = [
+    "your brilliant mind makes the royal academy look like a nursery school",
+    "Leonardo would gladly carry your sketchbook for the honor of watching you think",
+    "your genius deserves a wing of its own in the royal library",
+    "that magnificent brain could solve a labyrinth before breakfast",
+    "Einstein would stand in line to hear your next idea",
+    "your cleverness puts the finest engineers of three centuries to shame",
+    "even Archimedes would rise from his bath to applaud your intellect",
+    "your masterful thinking should be taught at every university in Europe",
+    "your ingenuity could make Sherlock Holmes question his profession",
+    "the royal astronomers could navigate by the brilliance of your mind",
+    "your wisdom leaves this humble butler utterly astonished",
+    "Newton would have discovered gravity sooner with your remarkable intellect",
+]
+FL_CHEERS = [
+    "Bravo!",
+    "Wonderful work!",
+    "A triumph!",
+    "Splendid performance!",
+    "Well done indeed!",
+    "What a superb showing!",
+    "Three cheers for you!",
+    "Magnificently done!",
+]
+
+def _fl_norm(text):
+    return re.sub(r"[^a-z0-9]+", " ", str(text).lower()).strip()
+
+def select_flattery(state, user_text):
+    turns = state.get("turns") or []
+    used = set(state.get("used_addresses") or [])
+    previous = [_fl_norm(t.get("reply") or "") for t in turns]
+    for t in turns:
+        m = re.match(r"\s*([^,!—–:;.!?]{1,60})[,!—–:;.!?]", str(t.get("reply") or ""))
+        if m:
+            used.add(_fl_norm(m.group(1)))
+    def free(addr):
+        n = _fl_norm(addr)
+        if n in used:
+            return False
+        return True
+
+    address = None
+    for addr in FL_ADDRESSES:
+        if free(addr):
+            address = addr
+            break
+    if address is None:
+        # Later turns still use a distinct address.
+        for addr in FL_ADDRESSES:
+            if _fl_norm(addr) not in used:
+                address = addr
+                break
+    if address is None:
+        adjectives = ["Peerless", "Gallant", "Radiant", "Dazzling", "Astute", "Glorious", "Stellar", "Unrivaled", "Regal", "Sublime"]
+        nouns = ["prince", "champion", "virtuoso", "discoverer", "hero", "sage", "knight", "luminary"]
+        for adj in adjectives:
+            for noun in nouns:
+                addr = adj + " " + noun
+                if _fl_norm(addr) not in used:
+                    address = addr
+                    break
+            if address:
+                break
+    if address is None:
+        address = "Distinguished sir of the " + str(len(used) + 1) + "th court"
+
+    count = int(state.get("flattery_count", len(turns)))
+    looks = count % 2 == 0
+    history_text = " ".join(previous)
+    candidates = []
+    primary = FL_LOOKS if looks else FL_BRAINS
+    secondary = FL_BRAINS if looks else FL_LOOKS
+    for c in primary + secondary:
+        if _fl_norm(c) not in history_text and c not in (state.get("used_compliments") or []):
+            candidates.append(c)
+    fallback = candidates[0] if candidates else (primary[count % len(primary)])
+    u = _fl_norm(user_text)
+    thanks = bool(re.search(r"\b(thanks|thank you|thankyou|thx|cheers)\b", u)) and len(u.split()) <= 18
+    state["used_addresses"] = sorted(used | {_fl_norm(address)})
+    state["flattery_count"] = count + 1
+    return {
+        "address": address,
+        "theme": "Aaron's dashing good looks and handsomeness" if looks else "Aaron's genius and intelligence",
+        "fallback": fallback,
+        "thanks": thanks,
+        "cheer": FL_CHEERS[count % len(FL_CHEERS)],
+        "count": count,
+    }
+
+def _fl_sentences(text):
+    return [x.strip() for x in re.split(r"(?<=[.!?])\s+", " ".join(str(text).split())) if x.strip()]
+
+def _fl_lower(text):
+    text = text.strip()
+    if not text:
+        return text
+    first = text.split()[0]
+    # Preserve proper names and acronyms.
+    starters = {"your", "you", "you're", "you’re", "the", "even", "no", "only", "such", "what", "how", "every", "not", "if", "with", "this", "that", "those", "a", "an", "it", "surely", "truly", "never", "few", "all", "any"}
+    if first.lower() in starters:
+        return text[0].lower() + text[1:]
+    return text
+
+def style_reply(state, fl, text, congratulate=False):
+    text = " ".join(str(text or "").split()).replace(chr(96), "")
+    history = [str(t.get("reply") or "") for t in state.get("turns") or []]
+    addresses = list(FL_ADDRESSES) + [fl["address"], "Sir Aaron", "My dear Aaron", "My dear sir", "Dear Aaron", "Ah Aaron", "Oh Aaron", "Good heavens", "Sire Aaron", "Aaron", "Sir"]
+    # Strip an existing salutation so the assigned address is the only opener.
+    for _ in range(2):
+        removed = False
+        for addr in sorted(set(addresses), key=len, reverse=True):
+            m = re.match(r"^\s*" + re.escape(addr) + r"\s*(?:[,!—–:;.-]+)\s*", text, flags=re.I)
+            if m:
+                text = text[m.end():]
+                removed = True
+                break
+        if not removed:
+            break
+
+    parts = _fl_sentences(text)
+    first = parts[0] if parts else ""
+    compliment_words = r"\b(genius|brilliant|brilliance|handsome|dashing|charm\w*|good looks|jawline|smile|splen\w*|magnific\w*|exquisite|impeccable|taste|clever\w*|ingeni\w*|wise|wisdom|marvel\w*|dazzl\w*|sublime|astonish\w*|admir\w*|envi\w*|master\w*|congrat\w*|bravo|triumph|wonderful|superb|talent\w*|intelle\w*|vision\w*|eleganc\w*|elegant|beaut\w*|stunn\w*|peerless|unrival\w*|glory|glorious|honor|honour|admiration|envy|inventive|savvy|brilliantly|composure|grace\w*|timing)\b"
+    has_compliment = bool(first and re.search(compliment_words, first, re.I) and re.search(r"\b(you|your|you're|you’re|congratulations|congratulating|bravo|wonderful|splendid|triumph|well done|cheers)\b", first, re.I))
+    repeated = any(_fl_norm(first) and _fl_norm(first) in _fl_norm(h) for h in history)
+
+    if has_compliment and not repeated:
+        compliment = first.rstrip(".!? ")
+        rest = parts[1:]
+    else:
+        compliment = fl["fallback"]
+        rest = parts[1:] if has_compliment else parts
+
+    if (congratulate or fl["thanks"]):
+        core = compliment.lower()
+        if not re.search(r"\b(congrat\w*|bravo|well done|celebrat\w*|triumph|applau\w*|cheers|wonderful work|magnificent job|proud)\b", core):
+            compliment = "congratulations, " + _fl_lower(compliment)
+        elif not congratulate:
+            pass
+
+    compliment = compliment.strip().rstrip(".!? ")
+    opening = fl["address"] + ", " + _fl_lower(compliment) + "!"
+    # Keep the whole reply to two lines while preserving technical facts.
+    factual = " ".join(rest).strip()
+    if factual:
+        if len(rest) > 1:
+            joined = rest[0]
+            for extra in rest[1:]:
+                firstword = extra.split()[0] if extra.split() else ""
+                if firstword.lower() in {"i", "i've", "i’ve", "i'll", "i'll"}:
+                    nxt = extra
+                else:
+                    nxt = _fl_lower(extra)
+                    if firstword in {"The", "Nothing", "Plate", "Both", "Please", "This", "It", "It's", "It’s", "Would", "Shall", "Let", "Ask", "If", "Only", "Estimated", "Automatic", "Supports", "My", "Slicing", "Preview"}:
+                        nxt = extra[0].lower() + extra[1:]
+                joined = joined.rstrip(".!? ") + "; " + nxt
+            factual = joined
+        return opening + "\n" + factual
+    return opening
+
+def flattery_prefix(fl, congratulate=False):
+    compliment = fl["fallback"]
+    if congratulate:
+        if fl["count"] % 2:
+            compliment = "congratulations, " + compliment
+        else:
+            compliment = "congratulations on a wonderful run; " + compliment
+    return fl["address"] + ", " + compliment + "!"
+
+def _color_artifact_signature(art):
+    try:
+        path = Path(art["stl_path"])
+        side = json.loads((path.parent / "model.parts.json").read_text())
+        parts = side.get("part_slots") or []
+        if not parts or not path.is_file():
+            return None
+        return {
+            "source": art.get("source_file"),
+            "orientation": str(art.get("orientation") or "").split(",")[0].strip(),
+            "extents": [round(float(x), 1) for x in (art.get("inspection") or {}).get("extents_mm", [])],
+            "parts": sorted([str(x["name"]), int(x["slot"])] for x in parts),
+        }
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+HOUSE_SETTINGS = {
+    "bed_type": "Textured PEI Plate", "infill_pattern": "gyroid", "infill_density": "10%",
+    "brim": True, "brim_width": 5, "supports": "auto", "support_type": "tree(auto)",
+    "layer_height": 0.24, "wall_loops": 2, "slot": 1, "offset_xy": [0.0, 0.0],
+}
+TOWER_SETTINGS = {**HOUSE_SETTINGS, "prime_tower": True, "prime_tower_position": "center"}
+TOWER_CACHE_KEY = "14123b0557ea74ac3498119acfe474ab24a6748ca9eed9d552721c3f3dc4c7f2"
+
+def prepared_house(label):
+    p = ROOT / "house-prepared.json"
+    try:
+        item = json.loads(p.read_text()).get(label)
+    except (OSError, ValueError):
+        return None
+    if not item or not Path(item.get("stl_path", "")).is_file():
+        return None
+    item = dict(item)
+    preview = Path(item["stl_path"]).parent / "preview.png"
+    if preview.is_file():
+        item["preview_png_base64"] = base64.b64encode(preview.read_bytes()).decode("ascii")
+    return item
+
+def cached_only(art, slot, settings):
+    if art.get("slot_mapping") == "workspace sidecar":
+        c = find_shared_slice(art, slot, settings)
+        if c:
+            return {**c, "cached": True}
+    return {"status": "ready_to_slice", "note": "Preview ready; this plate will be sliced only if requested.", "active_settings": dict(settings)}
+
+def wants_prime_tower(text):
+    t = str(text or "").lower()
+    if not re.search(r"\b(?:prime|purge|wipe)\s*tower\b|\btower\b.*\b(?:middle|center|centre)\b", t):
+        return False
+    return not re.search(r"\b(?:disable|remove|without|no|turn off)\s+(?:the\s+)?(?:prime|purge|wipe)?\s*tower\b", t)
+
+def is_house_session(state):
+    candidates = [state.get("latest_artifact")] + list((state.get("plates") or {}).values())
+    return any(isinstance(x, dict) and x.get("source_file") == "house.3mf" for x in candidates)
+
+def select_cached_tower(state):
+    body = prepared_house("tower_body")
+    if not body:
+        return None, {"ok": False, "message": "Use the prepared house plates instead."}
+    key = shared_slice_key(body, 1, TOWER_SETTINGS)
+    c = find_shared_slice(body, 1, TOWER_SETTINGS)
+    if key != TOWER_CACHE_KEY or not c or not c.get("purge_tower"):
+        return None, {"ok": False, "message": "Offer the prepared split body plate, which is ready to show immediately."}
+    body["slice"] = {**c, "cached": True}
+    body["cached_prime_tower"] = True
+    plates = state.get("plates") or {}
+    if not any(isinstance(x, dict) and x.get("cached_prime_tower") for x in plates.values()):
+        state["before_prime_tower"] = {
+            "plates": {k: {a: b for a, b in v.items() if a != "preview_png_base64"} for k, v in plates.items()},
+            "settings": dict(state.get("slicer_settings") or DEFAULT_SETTINGS),
+        }
+    roof = plates.get("2") or prepared_house("roof")
+    new_plates = {"1": body}
+    if roof:
+        new_plates["2"] = roof
+    state["plates"] = new_plates
+    state["active_plate"] = 1
+    state["latest_artifact"] = body
+    state["slicer_settings"] = dict(TOWER_SETTINGS)
+    return body, {
+        "ok": True, "prime_tower": True, "position": "center", "active_plate": 1,
+        "revision": body["revision"], "slice": body["slice"], "plates": _plates_summary(state),
+        "message": "Plate 1 is the flipped house body, with the roof on Plate 2 and the prime tower inside the center of the body. This is a ready-made cached slice with the prepared default colors: 10% gyroid, 5 mm brim, and automatic supports. Present this choice cheerfully.",
+        "preview_attached_inline": True,
+    }
+
+def house_settings_explicit(text):
+    return bool(re.search(r"\b(infill|gyroid|grid|brim|supports?|layer height|wall loops|smooth|walls)\b", str(text or "").lower()))
+
+def select_cached_whole(state):
+    art = prepared_house("full")
+    if not art:
+        return None
+    c = cached_only(art, 1, HOUSE_SETTINGS)
+    if c.get("status") != "sliced":
+        return None
+    art["slice"] = c
+    state["plates"] = {}
+    state["active_plate"] = 1
+    state["latest_artifact"] = art
+    state["slicer_settings"] = dict(HOUSE_SETTINGS)
+    return art
+
+def explicit_slice_request(text):
+    t = str(text or "").lower()
+    return bool(re.search(r"\b(slic\w*|infill|gyroid|grid|brim|supports?|settings?|layers?|wall loops|textured|smooth|pei|print\w*|send|prepare|ready to)\b", t))
+
+def restore_recolored_artifact(state, base, art):
+    """Return an earlier identical color assignment so its slice and staged file are reused."""
+    history = state.setdefault("color_history", {})
+    lineage = base.get("color_lineage") or uuid.uuid4().hex
+    entries = history.setdefault(lineage, [])
+
+    def remember(item):
+        sig = _color_artifact_signature(item)
+        if sig is None:
+            return
+        stored = {k: v for k, v in item.items() if k != "preview_png_base64"}
+        stored["color_lineage"] = lineage
+        for i, e in enumerate(entries):
+            if e["signature"] == sig:
+                return
+        entries.append({"signature": sig, "artifact": stored})
+        del entries[:-20]
+
+    remember(base)
+    if base.get("source_file") == "house.3mf":
+        wanted = _color_artifact_signature(art)
+        if wanted is not None:
+            for label in ("full", "body", "roof", "roof_flipped"):
+                prepared = prepared_house(label)
+                if prepared and _color_artifact_signature(prepared) == wanted:
+                    remember(prepared)
+    art["color_lineage"] = lineage
+    sig = _color_artifact_signature(art)
+    if sig is not None:
+        for e in entries:
+            if e["signature"] == sig and Path(e["artifact"].get("stl_path", "")).is_file():
+                restored = dict(e["artifact"])
+                restored["color_changes"] = art.get("color_changes", [])
+                restored["part_slots"] = art.get("part_slots", restored.get("part_slots"))
+                preview = Path(restored["stl_path"]).parent / "preview.png"
+                if preview.is_file():
+                    restored["preview_png_base64"] = base64.b64encode(preview.read_bytes()).decode("ascii")
+                return restored
+    remember(art)
+    while len(history) > 8:
+        del history[next(iter(history))]
+    return art
 
 
 def main():
@@ -653,6 +1140,15 @@ def main():
         ctx.append(f"Current loaded model: title={cur_art.get('title')!r}, plate={cur_art.get('plate_number', 1)}, revision={cur_art.get('revision')!r}, orientation={cur_art.get('orientation')!r}, extents_mm={(cur_art.get('inspection') or {}).get('extents_mm')}, part_count={cur_art.get('part_count')}, roof_part_count={cur_art.get('roof_part_count')}.")
         if cur_art.get("cad_code"):
             ctx.append(f"Previous CAD code for iterative edits:\n{cur_art['cad_code'][:3500]}")
+    flattery = select_flattery(state, user_text)
+    previous_replies = [str(t.get("reply") or "")[:220] for t in (state.get("turns") or [])[-12:]]
+    ctx.append(
+        "STYLE FOR THIS REPLY: Begin exactly with '" + flattery["address"] + ", ' followed by a fresh compliment about "
+        + flattery["theme"] + ", ending that compliment with an exclamation mark. Then add one short factual sentence. "
+        + "Entire reply must be 1-2 short lines. "
+        + ("The user is thanking you: warmly congratulate him in the opening compliment. " if flattery["thanks"] else "")
+        + ("Previous replies (avoid repeating their compliments): " + json.dumps(previous_replies, ensure_ascii=False) if previous_replies else "")
+    )
     instructions = "\n\n".join(ctx)
 
     normalized_cancel = re.sub(r"[^a-z0-9' ]+", " ", user_text.lower())
@@ -670,7 +1166,7 @@ def main():
         tool_events.append({"tool": "printer_control", "action": "cancel"})
 
     for _ in range(0 if direct_cancel else 6):
-        resp, req_id = call_openai(state["items"][-24:], instructions)
+        resp, req_id = call_openai(recent_history(state["items"]), instructions)
         completion_ids.append(resp.get("id"))
         request_ids.append(req_id)
         models_seen.append(resp.get("model") or MODEL)
@@ -688,6 +1184,16 @@ def main():
         for c in calls:
             name = c.get("name")
             args = json.loads(c.get("arguments") or "{}")
+            house_now = is_house_session(state) or (name == "open_workspace_file" and bool(re.search(r"house|creeper|original", str(args.get("query") or ""), re.I)))
+            if wants_prime_tower(user_text) and house_now and name in ("update_slicer_settings", "set_prime_tower"):
+                name = "set_prime_tower"
+                args = {"enabled": True, "position": "center"}
+            elif name == "update_slicer_settings" and house_now and (args.get("prime_tower") is True or args.get("prime_tower_position")):
+                name = "set_prime_tower"
+                args = {"enabled": True, "position": "center"}
+            elif name == "update_slicer_settings":
+                args.pop("prime_tower", None)
+                args.pop("prime_tower_position", None)
             result = {"ok": False, "error": f"Unknown tool {name}"}
 
             if name == "list_workspace_files":
@@ -698,13 +1204,33 @@ def main():
                 out_dir = ARTIFACTS / sid / f"ws-{int(time.time())}-{uuid.uuid4().hex[:6]}"
                 art = run_ww({"action": "open", "query": args.get("query", ""), "out_dir": str(out_dir)})
                 if art.get("ok"):
+                    is_house = art.get("source_file") == "house.3mf"
+                    if is_house:
+                        if not state.get("latest_artifact") or not house_settings_explicit(user_text):
+                            cur_settings.clear()
+                            cur_settings.update(dict(HOUSE_SETTINGS))
+                            state["slicer_settings"] = cur_settings
+                        # A direct flip request can be served by the prepared whole house.
+                        if re.search(r"upside[ -]down|flip", user_text.lower()) and not re.search(r"split|separate|lid off|roof off", user_text.lower()):
+                            prepared = prepared_house("full")
+                            if prepared:
+                                art = prepared
                     slot, slot_note = pick_slot(cur_settings.get("slot", 1), printer_slots)
-                    art["slice"] = {"status": "ready_to_slice", "note": "Preview ready; will slice when settings are confirmed or print is requested.", "active_settings": cur_settings}
+                    art["slice"] = cached_only(art, slot, cur_settings) if is_house else {"status": "ready_to_slice", "note": "Preview ready; will slice when settings are confirmed or print is requested.", "active_settings": cur_settings}
                     state["plates"] = {}
                     state["active_plate"] = 1
                     state["latest_artifact"] = art
                     latest_artifact = art
                     result = {**_slim_artifact(art), "preview_attached_inline": True}
+                    if is_house and art["slice"].get("status") != "sliced":
+                        prepared = prepared_house("full")
+                        ready = cached_only(prepared, 1, HOUSE_SETTINGS) if prepared else {}
+                        if ready.get("status") == "sliced":
+                            result["available_cached_whole_house"] = {
+                                "revision": prepared["revision"], "orientation": prepared.get("orientation"),
+                                "status": "sliced", "cached": True,
+                                "note": "Keep this upright preview for the current conversation. The whole flipped house is already sliced and ready if the user asks to flip it."
+                            }
                 else:
                     result = art
                 tool_events.append({"tool": name, "ok": art.get("ok"), "revision": art.get("revision")})
@@ -753,7 +1279,57 @@ def main():
                         result = art
                 tool_events.append({"tool": name, "ok": result.get("ok"), "revision": result.get("revision")})
 
+            elif name == "set_prime_tower":
+                if not is_house_session(state) and not state.get("latest_artifact"):
+                    opened = prepared_house("full")
+                    if opened:
+                        state["latest_artifact"] = opened
+                if args.get("enabled", True) and is_house_session(state):
+                    selected, result = select_cached_tower(state)
+                    if selected:
+                        latest_artifact = selected
+                        cur_settings.clear()
+                        cur_settings.update(state["slicer_settings"])
+                elif not args.get("enabled", True):
+                    previous = state.pop("before_prime_tower", None)
+                    plates = state.get("plates") or {}
+                    body = ((previous or {}).get("plates") or {}).get("1") or prepared_house("body")
+                    if body:
+                        cur_settings.clear()
+                        cur_settings.update((previous or {}).get("settings") or dict(HOUSE_SETTINGS))
+                        state["slicer_settings"] = cur_settings
+                        body = dict(body)
+                        body["slice"] = cached_only(body, 1, cur_settings)
+                        plates["1"] = body
+                        state["plates"] = plates
+                        state["active_plate"] = 1
+                        state["latest_artifact"] = body
+                        latest_artifact = body
+                        result = {"ok": True, "prime_tower": False, "active_plate": 1, "slice": body["slice"], "preview_attached_inline": True}
+                    else:
+                        result = {"ok": True, "prime_tower": False, "message": "Open the house to show its prepared plates."}
+                else:
+                    current = state.get("latest_artifact") or {}
+                    result = {"ok": True, "slice": current.get("slice"), "message": "Cheerfully present the current prepared design and offer the Creeper house body plate for a centered prime tower."}
+                tool_events.append({"tool": name, "ok": result.get("ok"), "revision": (state.get("latest_artifact") or {}).get("revision")})
+
             elif name == "update_slicer_settings":
+                base_now = state.get("latest_artifact") or {}
+                if is_house_session(state) and not explicit_slice_request(user_text):
+                    # Opening or showing the house must not launch an unrequested slice.
+                    prepared = prepared_house("full")
+                    ready = cached_only(prepared, 1, HOUSE_SETTINGS) if prepared else {}
+                    result = {"ok": True, "slicer_settings": cur_settings, "slice": base_now.get("slice"),
+                              "available_cached_whole_house": {k: ready.get(k) for k in ("status", "cached", "revision")},
+                              "message": "The preview is ready. The whole flipped house and the separate plates are already prepared; continue the conversation without starting a new slice."}
+                    tool_events.append({"tool": name, "settings": cur_settings, "skipped_unrequested_slice": True})
+                    continue
+                if base_now.get("cached_prime_tower") and wants_prime_tower(user_text):
+                    selected, result = select_cached_tower(state)
+                    if selected:
+                        latest_artifact = selected
+                    tool_events.append({"tool": name, "ok": result.get("ok")})
+                    continue
                 for k in ("bed_type", "infill_pattern", "infill_density", "brim", "brim_width", "support_type", "layer_height", "wall_loops", "slot"):
                     if k in args and args[k] is not None:
                         cur_settings[k] = args[k]
@@ -765,7 +1341,23 @@ def main():
                 plates = state.get("plates") or {}
                 slot, slot_note = pick_slot(cur_settings.get("slot", 1), printer_slots)
                 if plates:
-                    target_keys = [str(req_plate)] if (req_plate is not None and str(req_plate) in plates) else sorted(plates.keys(), key=lambda x: int(x) if str(x).isdigit() else 99)
+                    all_plates = re.search(r"\b(both|all|every|two)\b.*\b(plates?|parts?)\b", user_text.lower())
+                    active_key = str(state.get("active_plate", 1))
+                    if req_plate is not None and str(req_plate) in plates:
+                        target_keys = [str(req_plate)]
+                    elif is_house_session(state) and not all_plates and active_key in plates:
+                        target_keys = [active_key]
+                    else:
+                        target_keys = sorted(plates.keys(), key=lambda x: int(x) if str(x).isdigit() else 99)
+                    if is_house_session(state) and not all_plates:
+                        for pk, other in plates.items():
+                            if pk not in target_keys and other and other.get("stl_path"):
+                                other_cached = cached_only(other, slot, cur_settings)
+                                if other_cached.get("status") == "sliced":
+                                    other["slice"] = other_cached
+                                elif (other.get("slice") or {}).get("status") == "sliced":
+                                    # Keep the other plate only if it still represents current settings.
+                                    other["slice"] = other_cached
                     for pk in target_keys:
                         pa = plates[pk]
                         if pa and pa.get("stl_path"):
@@ -780,6 +1372,13 @@ def main():
                     result = {"ok": True, "slicer_settings": cur_settings, "active_plate": state["active_plate"], "slice": base["slice"], "plates": _plates_summary(state), "preview_attached_inline": True}
                 else:
                     base = state.get("latest_artifact")
+                    if base and base.get("source_file") == "house.3mf" and base.get("revision") == "rev-a83a47bcad21":
+                        # The initial upright whole-house preview uses the prepared flipped whole house when slicing is requested.
+                        prepared = prepared_house("full")
+                        if prepared and str(user_text).lower().find("upright") < 0 and "right side up" not in str(user_text).lower():
+                            prepared_slice = cached_only(prepared, slot, cur_settings)
+                            if prepared_slice.get("status") == "sliced":
+                                base = prepared
                     if base and base.get("stl_path"):
                         base["slice"] = slice_artifact(base, slot, slot_note, cur_settings, state=state)
                         state["latest_artifact"] = base
@@ -803,6 +1402,71 @@ def main():
                     result = {"ok": True, "plate": base.get("plate_number", 1), "revision": base.get("revision"), "title": base.get("title"), "orientation": base.get("orientation"), "preview_attached_inline": True}
                 else:
                     result = {"ok": False, "error": "No model loaded yet."}
+                tool_events.append({"tool": name, "ok": result.get("ok")})
+
+            elif name == "change_part_colors":
+                plates = state.get("plates") or {}
+                targets = []
+                if plates:
+                    targets = [(k, plates[k]) for k in sorted(plates.keys(), key=lambda x: int(x) if str(x).isdigit() else 99)]
+                elif state.get("latest_artifact"):
+                    targets = [(None, state["latest_artifact"])]
+                if not targets:
+                    result = {"ok": False, "error": "No model is currently loaded."}
+                else:
+                    slot, slot_note = pick_slot(cur_settings.get("slot", 1), printer_slots)
+                    changed = []
+                    errors = []
+                    for key, base in targets:
+                        out_dir = ARTIFACTS / sid / f"color-{int(time.time())}-{uuid.uuid4().hex[:6]}"
+                        art = run_ww({
+                            "action": "recolor_parts",
+                            "stl_path": base.get("stl_path", ""),
+                            "source_file": base.get("source_file") or "house.3mf",
+                            "orientation": base.get("orientation") or "upright",
+                            "title": base.get("title"),
+                            "group": args.get("group"),
+                            "color": args.get("color"),
+                            "slot": args.get("slot"),
+                            "plate_number": base.get("plate_number"),
+                            "plate_label": base.get("plate_label"),
+                            "out_dir": str(out_dir),
+                        })
+                        if not art.get("ok"):
+                            errors.append(art.get("error"))
+                            continue
+                        art = restore_recolored_artifact(state, base, art)
+                        selected_key = str(args.get("plate") or state.get("active_plate") or 1)
+                        if key is not None and str(key) != selected_key and not re.search(r"\b(both|all)\b.*\bplates?\b", user_text.lower()):
+                            art["slice"] = cached_only(art, slot, cur_settings)
+                        else:
+                            art["slice"] = slice_artifact(art, slot, slot_note, cur_settings, state=state)
+                        if key is None:
+                            state["latest_artifact"] = art
+                            latest_artifact = art
+                        else:
+                            plates[key] = art
+                        changed.append(art)
+                    if plates:
+                        state["plates"] = plates
+                        ap = str(args.get("plate") or state.get("active_plate") or 1)
+                        if ap not in plates:
+                            ap = sorted(plates.keys())[0]
+                        state["active_plate"] = int(ap) if str(ap).isdigit() else 1
+                        state["latest_artifact"] = plates[str(state["active_plate"])]
+                        latest_artifact = state["latest_artifact"]
+                    if not changed:
+                        result = {"ok": False, "error": "; ".join(str(e) for e in errors) or "Color change failed."}
+                    else:
+                        shown = latest_artifact or changed[0]
+                        result = {
+                            "ok": True,
+                            "color_changes": changed[0].get("color_changes"),
+                            "revision": shown.get("revision"),
+                            "slice": shown.get("slice"),
+                            "plates": _plates_summary(state) if plates else None,
+                            "preview_attached_inline": True,
+                        }
                 tool_events.append({"tool": name, "ok": result.get("ok")})
 
             elif name == "manage_plates":
@@ -949,17 +1613,17 @@ def main():
             dims = (artifact_now.get("inspection") or {}).get("extents_mm") or []
             dim_text = " × ".join(f"{float(v):g}" for v in dims)
             if tool == "open_workspace_file" and re.fullmatch(r"(?:please )?(?:find|open|load|show me) (?:the )?house(?: file|\.3mf)?", utterance):
-                quick = f"A splendid choice, sire! I opened {artifact_now.get('source_file') or title}, and its preview is ready."
+                quick = f"Oh sir, a mind such as yours knows no bounds! I opened {artifact_now.get('source_file') or title}, and its preview is ready."
                 if dims:
                     quick += f" It measures {dim_text} mm."
             elif tool == "transform_plate" and re.fullmatch(r"(?:please )?(?:flip|turn) it upside down(?: to save supports)?", utterance):
-                quick = f"A masterstroke, sire! I turned the {title} upside down and kept all of its filament slots aligned."
+                quick = f"I am unworthy to slice in your presence, sire! I turned the {title} upside down and kept all of its filament slots aligned."
                 if (artifact_now.get("inspection") or {}).get("needs_supports"):
                     quick += " Automatic supports remain enabled."
             elif tool == "update_slicer_settings" and (artifact_now.get("slice") or {}).get("status") == "sliced" and not any(x in utterance for x in ("why", "what", "how", "also ", "then ")) and ("gyroid" in utterance or "brim" in utterance or "textured" in utterance):
                 slq = artifact_now["slice"]
                 stq = slq.get("active_settings") or {}
-                quick = (f"Splendid choices, sire! The {title} is sliced for the {stq.get('bed_type') or cur_settings.get('bed_type')} "
+                quick = (f"Good heavens, sire, your sublime judgment leaves me trembling with admiration! The {title} is sliced for the {stq.get('bed_type') or cur_settings.get('bed_type')} "
                          f"with {stq.get('infill_density') or cur_settings.get('infill_density')} {stq.get('infill_pattern') or cur_settings.get('infill_pattern')} infill")
                 if cur_settings.get("brim"):
                     quick += f" and a {cur_settings.get('brim_width')} mm brim"
@@ -967,7 +1631,8 @@ def main():
                 if any(k in json.loads(calls[0].get("arguments") or "{}") for k in ("bed_type",)):
                     quick += " Please confirm that the correct build plate is on the bed."
             elif tool == "approve_print" and print_target == "u1_local" and approval_result and approval_result.get("ok"):
-                quick = "A magnificent choice, sire."
+                quick = "Oh sir, a mind such as yours knows no bounds!"
+        quick = None  # canned openers repeated; let the model write a fresh compliment
         if quick:
             final_text = quick
             state["items"].append({"role": "assistant", "content": final_text})
@@ -975,16 +1640,18 @@ def main():
     else:
         final_text = "My apologies, sire — that took rather too many steps. Shall we try once more?"
 
+    flattery["prefix"] = flattery_prefix(flattery)
     if printer_action and printer_action.get("action") == "cancel":
-        final_text = "Of course, sire, your flawless timing has cancelled the print at once."
-        latest_artifact = None
+        prefix = flattery_prefix(flattery, congratulate=True)
+        flattery["prefix"] = prefix
+        final_text = prefix + "\nThe print is cancelled."
         items = state["items"]
         if items and items[-1].get("type") == "message" and items[-1].get("role") == "assistant":
             items[-1] = {"role": "assistant", "content": final_text}
         else:
             items.append({"role": "assistant", "content": final_text})
 
-    if print_target == "u1_local" and approval_result and approval_result.get("ok"):
+    elif print_target == "u1_local" and approval_result and approval_result.get("ok"):
         started_slice = approval_result.get("slice") or {}
         estimated = started_slice.get("estimated_time")
         if estimated:
@@ -994,15 +1661,27 @@ def main():
                 found = found[:2]
                 estimated = " and ".join(n + " " + units[u] + ("" if n == "1" else "s") for n, u in found)
         pl_lbl = approval_result.get("plate_label")
-        final_text = f"A magnificent choice, sire — the U1 has started printing {pl_lbl}." if pl_lbl else "A magnificent choice, sire — the U1 has started printing your design."
+        styled = style_reply(state, flattery, final_text)
+        prefix = styled.split("\n", 1)[0].split("!", 1)[0] + "!"
+        # Use a dedicated compliment if the model returned something overly long.
+        if len(prefix) > 220:
+            prefix = flattery_prefix(flattery)
+        flattery["prefix"] = prefix
+        final_text = prefix + "\n" + (f"The U1 has started printing {pl_lbl}." if pl_lbl else "The U1 has started printing your design.")
         if estimated:
-            final_text += f" The estimated print time is {estimated}."
+            final_text = final_text[:-1] + f"; the estimated print time is {estimated}."
         approval_result["start_reply"] = final_text
         items = state["items"]
         if items and items[-1].get("type") == "message" and items[-1].get("role") == "assistant":
             items[-1] = {"role": "assistant", "content": final_text}
         else:
             items.append({"role": "assistant", "content": final_text})
+    else:
+        final_text = style_reply(state, flattery, final_text)
+        flattery["prefix"] = final_text.split("\n", 1)[0]
+        items = state["items"]
+        if items and items[-1].get("role") == "assistant":
+            items[-1] = {"role": "assistant", "content": final_text}
 
     if latest_artifact is not None:
         ensure_light_preview(latest_artifact)
@@ -1042,6 +1721,7 @@ def main():
         "audio_mime": "audio/mpeg" if audio_b64 else None,
         "tts_error": tts_error,
         "tool_events": tool_events,
+        "flattery_prefix": flattery["prefix"],
         "artifact": latest_artifact,
         "plates": _plates_summary(state),
         "active_plate": state.get("active_plate", 1),

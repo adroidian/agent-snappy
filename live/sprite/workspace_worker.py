@@ -724,6 +724,119 @@ def render_existing(req: dict) -> dict:
     return {"ok": True, "preview_png_base64": preview}
 
 
+
+def recolor_parts(req: dict) -> dict:
+    """Reassign filament slots for named part groups, keeping orientation and plate membership."""
+    stl_path = Path(req["stl_path"])
+    side_path = stl_path.parent / "model.parts.json"
+    if not side_path.is_file():
+        return {"ok": False, "error": "This model has no per-part filament map."}
+    side = json.loads(side_path.read_text())
+    src_name = str(req.get("source_file") or side.get("source_file") or "house.3mf")
+    src = WORKSPACE / Path(src_name).name
+    if not src.is_file():
+        return {"ok": False, "error": f"Source file not found: {src_name}"}
+    parts = _load_3mf_parts(src)
+    mapping = _workspace_mapping(src)
+    if mapping is not None:
+        parts = _apply_workspace_mapping(parts, mapping)
+    current = {str(x.get("name")): int(x.get("slot")) for x in (side.get("part_slots") or [])}
+    names = side.get("names") or list(current)
+    if names:
+        keep = set(names)
+        parts = [p for p in parts if p["name"] in keep]
+    colors = mapping.get("slot_colors") if mapping else None
+    palette = {}
+    for i, hx in enumerate(colors or ["#D81B60", "#39FF14", "#F55A7C", "#000000"], start=1):
+        palette[i] = _hex_rgb(hx)
+    for p in parts:
+        if p["name"] in current:
+            p["slot"] = current[p["name"]]
+        p["color"] = palette.get(int(p["slot"]), p["color"])
+
+    groups = (mapping or {}).get("original_extruder_by_name") or {}
+    def in_group(name, group):
+        g = (group or "").strip().lower()
+        nl = name.lower()
+        if g in ("squares", "square", "speckles", "speckle", "all squares", "accent squares"):
+            return "speckle" in nl
+        if g in ("silk squares", "silk_squares", "pink squares", "extruder 2 squares"):
+            return int(groups.get(name, -1)) == 2
+        if g in ("green squares", "green_squares", "extruder 3 squares"):
+            return int(groups.get(name, -1)) == 3
+        if g in ("roof", "lid", "top"):
+            return nl == "roof_base_and_lip" or nl.startswith("roof_base")
+        if g in ("roof squares", "roof speckles"):
+            return nl.startswith("roof_speckle")
+        if g in ("body", "walls", "wall"):
+            return nl.endswith("_wall")
+        if g in ("eyes", "eye", "mouth", "face", "eyes and mouth"):
+            return "eye" in nl or "mouth" in nl
+        if g in ("body and roof", "shell"):
+            return nl.endswith("_wall") or nl.startswith("roof_base")
+        return g in nl
+
+    def slot_for(color, slot):
+        if slot in (1, 2, 3, 4):
+            return int(slot)
+        c = str(color or "").strip().lower()
+        if any(k in c for k in ("black", "starlight")):
+            return 4
+        if "matte" in c and "pink" in c:
+            return 3
+        if any(k in c for k in ("green",)):
+            return 2
+        if any(k in c for k in ("silk", "pink")):
+            return 1
+        raise ValueError("Unknown color: " + str(color))
+
+    changes = req.get("changes") or []
+    if not changes and req.get("group"):
+        changes = [{"group": req.get("group"), "color": req.get("color"), "slot": req.get("slot")}]
+    applied = []
+    for ch in changes:
+        target = slot_for(ch.get("color"), ch.get("slot"))
+        group = str(ch.get("group") or "")
+        hit = [p for p in parts if in_group(p["name"], group)]
+        if not hit:
+            return {"ok": False, "error": f"No parts on this plate match group '{group}'."}
+        for p in hit:
+            p["slot"] = target
+            p["color"] = palette.get(target, p["color"])
+        applied.append({"group": group, "slot": target, "parts": len(hit), "names": [p["name"] for p in hit]})
+
+    orientation = str(req.get("orientation") or "upright")
+    if "flipped upside down" in orientation:
+        mat = trimesh.transformations.rotation_matrix(math.pi, [1, 0, 0])
+        for p in parts:
+            p["mesh"].apply_transform(mat)
+    meta = {
+        "source_file": src.name,
+        "source_parts": len(parts),
+        "roof_parts": sum(1 for p in parts if str(p["name"]).startswith("Roof_")),
+        "names": [p["name"] for p in parts],
+        "part_slots": [{"name": p["name"], "slot": p["slot"]} for p in parts],
+    }
+    art = _save_mapped(parts, Path(req["out_dir"]), str(req.get("title") or src.stem), src.name, orientation, meta)
+    art["part_names"] = meta["names"]
+    art["color_changes"] = applied
+    if False and mapping is not None and applied:
+        side_map = src.with_name(src.name + ".slots.json")
+        data = json.loads(side_map.read_text())
+        by = data.setdefault("parts_by_name", {})
+        changed = {n for ch in applied for n in ch["names"]}
+        for p in parts:
+            if p["name"] in changed:
+                by[p["name"]] = int(p["slot"])
+        tmp = side_map.with_suffix(side_map.suffix + ".tmp")
+        tmp.write_text(json.dumps(data, indent=2))
+        tmp.replace(side_map)
+    art["part_slots"] = meta["part_slots"]
+    if req.get("plate_number"):
+        art["plate_number"] = req.get("plate_number")
+        art["plate_label"] = req.get("plate_label")
+    return art
+
 def main():
     req = json.loads(sys.stdin.read() or "{}")
     action = req.get("action")
@@ -1280,6 +1393,8 @@ def main():
             out = transform_model(req)
         elif action == "split_parts":
             out = split_parts(req)
+        elif action == "recolor_parts":
+            out = recolor_parts(req)
         else:
             out = {"ok": False, "error": f"Unknown workspace action: {action}"}
     except Exception as exc:

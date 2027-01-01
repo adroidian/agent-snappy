@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline Whisper-base STT worker on the hosted Sprite."""
+"""Offline Whisper-base STT worker on hosted Sprite."""
 import io
 import os
 import json

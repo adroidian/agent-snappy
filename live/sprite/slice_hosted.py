@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""General hosted U1 slicer on the hosted Sprite (Plan A: bwrap --ro-bind /proc).
+"""General hosted U1 slicer on hosted Sprite (Plan A: bwrap --ro-bind /proc).
 
 Slices any single or multi-part STL with the proven RoofHeart-449824 U1 presets.
 Supports automatic overhang supports and loaded-slot selection.
@@ -271,6 +271,11 @@ def slice_parts(parts, revision, enable_supports=None, timeout=TIMEOUT, settings
     try:
         with (out / 'native.log').open('wb') as log:
             code = subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, timeout=timeout).returncode
+        if code == 137:
+            # One retry: exit 137 was seen when G-code export was killed mid-write.
+            with (out / 'native.log').open('ab') as log:
+                log.write(b'\nretry after native exit 137\n')
+                code = subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, timeout=timeout).returncode
         need(code == 0, 'native exit %s; see native.log' % code)
         native = json.loads((out / 'out/result.json').read_text())
         need(native.get('return_code') == 0, 'native result failed')

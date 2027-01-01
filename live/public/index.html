@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Agent Snappy 95</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="/snappy-icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/snappy-apple-touch-icon.png">
+<meta name="theme-color" content="#102644">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Agent Snappy 95">
 <style>
 :root{
   color-scheme:light;
@@ -502,7 +510,81 @@ button:not(:disabled):hover{filter:brightness(1.05)}
  #lightbox-close{width:68px;height:60px;font-size:38px}
 }
 .msg.transfer-progress{font-weight:700;background:#fff3d0}
+
+/* Portrait displays of every width, including the 23-inch demo tablet */
+@media (orientation: portrait){
+ body{padding:clamp(6px,1.2vw,20px)}
+ .shell{max-width:none;height:calc(100dvh - 2 * clamp(6px,1.2vw,20px));min-height:calc(100dvh - 2 * clamp(6px,1.2vw,20px));max-height:calc(100dvh - 2 * clamp(6px,1.2vw,20px))}
+ .titlebar{padding:clamp(5px,.9vw,14px) clamp(10px,1.5vw,22px)}
+ .wordmark{font-size:clamp(16px,2.3vw,36px)}
+ .title-right{font-size:clamp(12px,1.4vw,22px)}
+ .reset-btn{font-size:clamp(12px,1.5vw,24px);padding:.3em 1em;min-height:clamp(32px,3.4vw,52px)}
+ .desk{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);padding:clamp(6px,1vw,16px);gap:clamp(6px,1vw,16px)}
+ .desk > .window:first-child{order:0;display:block}
+ .desk > .window:first-child > h2{display:none}
+ .stage{flex-direction:row;justify-content:space-between;align-items:center;padding:clamp(12px,1.6vw,24px) clamp(12px,3vw,44px);gap:clamp(14px,3.5vw,52px)}
+ .portrait-wrap{width:min(clamp(72px,17vw,270px),15dvh);margin:0 clamp(2px,.5vw,8px);box-shadow:0 0 0 4px var(--cream),0 0 0 8px var(--pink)}
+ .portrait-wrap.listening{box-shadow:0 0 0 4px var(--cream),0 0 0 8px var(--pink)}
+ .portrait-wrap.thinking{box-shadow:0 0 0 4px var(--cream),0 0 0 8px #ffe66d}
+ .portrait-wrap.speaking{box-shadow:0 0 0 4px var(--cream),0 0 0 8px var(--lime)}
+ .talk{flex:1;width:auto;min-width:0;min-height:clamp(52px,10vw,156px);font-size:clamp(20px,3.8vw,58px);padding:.4em .65em}
+ .window h2{font-size:clamp(14px,1.8vw,28px);padding:clamp(5px,.7vw,12px) clamp(10px,1.3vw,20px)}
+ .chat-body{min-height:0}
+ .chat-list{padding:clamp(8px,1.4vw,22px);gap:clamp(10px,1.2vw,18px)}
+ .msg{font-size:clamp(15px,1.8vw,29px);padding:clamp(10px,1.2vw,20px) clamp(12px,1.5vw,24px);flex:none;max-width:92%}
+ .msg.error{font-size:clamp(14px,1.6vw,26px)}
+ .msg:has(> .design-inline){width:100%;max-width:100%}
+ .chips{gap:clamp(6px,.8vw,12px)}
+ .chip{font-size:clamp(13px,1.5vw,24px);padding:.5em .9em;min-height:clamp(36px,3.8vw,56px)}
+ .replay-btn{width:clamp(28px,3vw,48px);height:clamp(28px,3vw,48px);min-height:clamp(28px,3vw,48px);font-size:clamp(14px,1.5vw,24px)}
+ .design-inline{align-items:center}
+ .design-inline img{width:min(52vw,28dvh);max-width:100%}
+ .design-meta{font-size:clamp(12.5px,1.45vw,23px)}
+ .design-meta strong{font-size:clamp(13.5px,1.7vw,27px)}
+ .pill{font-size:clamp(11px,1.25vw,20px)}
+ .cam-thumb img{max-width:100%}
+ .composer{padding:clamp(5px,.65vw,10px) clamp(6px,.8vw,12px);gap:clamp(6px,.6vw,10px)}
+ .composer input[type="text"]{height:clamp(44px,3.7vw,52px);min-height:44px;font-size:clamp(13.5px,1.5vw,22px);padding:5px clamp(8px,1vw,14px);line-height:1.15}
+ .attach-btn,.send-btn{height:clamp(44px,3.7vw,52px);min-height:44px;padding:0 clamp(10px,1.3vw,22px);line-height:1}
+ .attach-btn{min-width:44px;font-size:clamp(15px,1.7vw,26px)}
+ .send-btn{font-size:clamp(13.5px,1.5vw,22px)}
+}
+@media (orientation: portrait) and (max-width:600px){
+ .design-inline{flex-direction:column}
+ .design-inline img{width:100%}
+}
+.fullscreen-btn{display:inline-grid;place-items:center;font-size:1em;line-height:1}
+.fullscreen-btn svg{width:1em;height:1em;display:block}
+/* Portrait: Snappy's head is the star (top ~40-45%), Tap to Talk wide underneath, chat below */
+@media (orientation: portrait){
+ .desk{grid-template-rows:auto minmax(0,1fr)}
+ .stage{flex-direction:column;justify-content:center;align-items:center;padding:clamp(10px,1.6vw,26px) clamp(12px,3vw,44px) clamp(12px,1.8vw,28px);gap:clamp(12px,1.8vw,30px)}
+ .portrait-wrap{width:min(72vw,32dvh);margin:clamp(6px,1vw,16px) 0 clamp(4px,.8vw,12px);box-shadow:0 0 0 clamp(5px,.8vw,12px) var(--cream),0 0 0 clamp(10px,1.6vw,24px) var(--pink),0 clamp(8px,1.2vw,18px) 0 clamp(8px,1.2vw,18px) #07122666}
+ .portrait-wrap.listening{box-shadow:0 0 0 clamp(5px,.8vw,12px) var(--cream),0 0 0 clamp(10px,1.6vw,24px) var(--pink),0 0 clamp(24px,3vw,48px) var(--pink)}
+ .portrait-wrap.thinking{box-shadow:0 0 0 clamp(5px,.8vw,12px) var(--cream),0 0 0 clamp(10px,1.6vw,24px) #ffe66d,0 0 clamp(20px,2.6vw,40px) #ffe66d99}
+ .portrait-wrap.speaking{box-shadow:0 0 0 clamp(5px,.8vw,12px) var(--cream),0 0 0 clamp(10px,1.6vw,24px) var(--lime),0 0 clamp(24px,3vw,48px) var(--lime)}
+ .talk{flex:none;width:100%;min-height:clamp(56px,8.5vw,140px);font-size:clamp(22px,3.6vw,56px)}
+ .design-inline img{width:min(56vw,30dvh);max-width:100%}
+}
+@media (orientation: portrait) and (max-width:600px){
+ .portrait-wrap{width:min(56vw,24dvh)}
+ .design-inline img{width:100%}
+}
+#viewer3d{position:relative;background:#fff3d0;border:2px solid var(--navy);overflow:hidden;touch-action:none;
+ width:min(calc(100vw - 62px),calc((100dvh - 110px) * 1.05));height:min(calc(100dvh - 120px),calc((100vw - 62px) * 0.95));}
+#viewer3d[hidden]{display:none!important}
+#viewer3d canvas{display:block}
+.viewer-status{position:absolute;left:10px;bottom:10px;background:#fff2cfe6;border:2px solid var(--navy);padding:4px 9px;font-size:13px;font-weight:700;color:var(--navy);pointer-events:none}
+.viewer-status[hidden]{display:none!important}
+.viewer-hint{position:absolute;right:10px;bottom:10px;background:#102644cc;color:#fff;padding:4px 9px;font-size:12px;pointer-events:none;opacity:1;transition:opacity .45s ease}
+.viewer-hint.faded{opacity:0}
+@media (orientation: portrait){
+ #image-lightbox{padding:clamp(8px,1.5vw,24px)}
+ #viewer3d{width:calc(100vw - clamp(28px,4vw,64px));height:min(calc(100dvh - clamp(110px,9vw,170px)),calc((100vw - clamp(28px,4vw,64px)) * 1.35))}
+ .viewer-status,.viewer-hint{font-size:clamp(12px,1.5vw,22px)}
+}
 </style>
+<script type="importmap">{"imports":{"three":"/vendor/three/three.module.js"}}</script>
 </head>
 <body>
 <canvas id="trail" aria-hidden="true"></canvas>
@@ -515,6 +597,7 @@ button:not(:disabled):hover{filter:brightness(1.05)}
     <div class="title-right">
       <span class="lamp" id="state-dot" title="Status"></span>
       <span class="slice-tag">Slicing: hosted on Sprite</span>
+      <button type="button" class="reset-btn fullscreen-btn" id="fullscreen-btn" title="Enter fullscreen" aria-label="Enter fullscreen" aria-pressed="false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path id="fullscreen-icon" d="M6 2H2v4M10 2h4v4M2 10v4h4M14 10v4h-4"/></svg></button>
       <button type="button" class="reset-btn" id="reset-btn">New</button>
     </div>
   </header>
@@ -837,6 +920,9 @@ function appendMessage(role, text, opts = {}) {
       const img = document.createElement("img");
       img.src = "data:image/png;base64," + a.preview_png_base64;
       img.alt = a.title || "3D design preview";
+      if (a.revision) img.dataset.revision = a.revision;
+      img.dataset.mappedColors = (a.slot_mapping === "workspace sidecar" || (Array.isArray(a.stl_files) && a.stl_files.length)) ? "1" : "0";
+      img.dataset.houseColors = (a.source_file === "house.3mf" || (a.slot_mapping === "workspace sidecar" && /^house/i.test(a.title || ""))) ? "1" : "0";
       card.appendChild(img);
     }
     const meta = document.createElement("div");
@@ -1154,7 +1240,7 @@ document.querySelectorAll(".chip").forEach((btn) => {
  box.setAttribute("role","dialog");
  box.setAttribute("aria-modal","true");
  box.setAttribute("aria-label","Enlarged preview");
- box.innerHTML = '<div class="lightbox-window"><div class="lightbox-title"><span></span><button type="button" id="lightbox-close" aria-label="Close enlarged preview" title="Close">×</button></div><img id="lightbox-image" alt="" draggable="false"></div>';
+ box.innerHTML = '<div class="lightbox-window"><div class="lightbox-title"><span></span><button type="button" id="lightbox-close" aria-label="Close enlarged preview" title="Close">×</button></div><img id="lightbox-image" alt="" draggable="false"><div id="viewer3d" hidden><div class="viewer-status">Loading 3D view…</div><div class="viewer-hint">Drag to rotate · Pinch to zoom · Two fingers to pan</div></div></div>';
  document.body.appendChild(box);
  const big = box.querySelector("#lightbox-image");
  const title = box.querySelector(".lightbox-title span");
@@ -1183,21 +1269,85 @@ document.querySelectorAll(".chip").forEach((btn) => {
  }
  big.addEventListener("load",fit);
 
+ const viewerBox = box.querySelector("#viewer3d");
+ const viewerStatus = box.querySelector(".viewer-status");
+
+ let viewer = null;
+ let viewerLoading = null;
+ let viewerToken = 0;
+ let viewerActive = false;
+
+ function setStatus(text) {
+   viewerStatus.textContent = text || "";
+   viewerStatus.hidden = !text;
+ }
+ function showImageOnly() {
+   viewerActive = false;
+   viewerBox.hidden = true;
+   big.hidden = false;
+ }
+ const viewerHint = box.querySelector(".viewer-hint");
+ let hintTimer = null;
+ let hintTouched = false;
+ function fadeHint() {
+   clearTimeout(hintTimer);
+   viewerHint.classList.add("faded");
+ }
+ viewerBox.addEventListener("pointerdown",()=>{ hintTouched=true; fadeHint(); },{passive:true,capture:true});
+ viewerBox.addEventListener("wheel",()=>{ if(viewerActive){hintTouched=true;fadeHint();} },{passive:true,capture:true});
+
+ async function open3d(img, revision) {
+   const token = ++viewerToken;
+   viewerActive = true;
+   big.hidden = true;
+   viewerBox.hidden = false;
+   clearTimeout(hintTimer);
+   hintTouched = false;
+   viewerHint.classList.remove("faded");
+
+   setStatus("Loading 3D view…");
+   try {
+     if (!viewerLoading) viewerLoading = import("/viewer3d.js?v=20261230-take2");
+     const mod = await viewerLoading;
+     if (token !== viewerToken || box.hidden) return;
+     if (!viewer) viewer = mod.createViewer(viewerBox);
+     viewer.resize();
+     const info = await viewer.load(revision, { mapped: img.dataset.mappedColors === '1', house: img.dataset.houseColors === '1' });
+     if (token !== viewerToken || box.hidden) return;
+     setStatus("");
+     clearTimeout(hintTimer);
+     if (!hintTouched) hintTimer = setTimeout(fadeHint, 3000);
+   } catch (err) {
+     viewerLoading = null;
+     if (token !== viewerToken || box.hidden) return;
+     // Fall back to the static preview image.
+     showImageOnly();
+   }
+ }
+
  function open(img) {
    source = img;
    touchStart = null;
+   const rev = img.dataset ? img.dataset.revision : "";
+   const isModel = !!rev && !img.closest(".cam-thumb") && /^rev-[0-9a-f]{12}$/.test(rev);
    const ratio = img.naturalWidth && img.naturalHeight ? img.naturalWidth / img.naturalHeight : 4/3;
    big.style.setProperty("--image-ratio",String(ratio));
    big.alt = img.alt || "Preview";
    big.src = img.currentSrc || img.src;
    title.textContent = img.alt || "Preview";
    box.hidden = false;
+   if (isModel) open3d(img, rev);
+   else showImageOnly();
    closeBtn.focus({preventScroll:true});
  }
  function close() {
    if (box.hidden) return;
    box.hidden = true;
    touchStart = null;
+   viewerToken++;
+   clearTimeout(hintTimer);
+   if (viewer) { viewer.dispose(); viewer = null; }
+   showImageOnly();
    big.removeAttribute("src");
    if (source && source.isConnected) source.focus({preventScroll:true});
    else closeBtn.blur();
@@ -1221,8 +1371,12 @@ document.querySelectorAll(".chip").forEach((btn) => {
    }
  });
  box.addEventListener("click",e => {
-   e.preventDefault();
    e.stopPropagation();
+   if (viewerActive && e.target instanceof Element && (viewerBox.contains(e.target) || e.target.closest(".lightbox-window") && e.target !== closeBtn && !closeBtn.contains(e.target))) {
+     // Inside the 3D canvas or its frame: rotating must never close the viewer.
+     if (e.target !== closeBtn && !closeBtn.contains(e.target)) return;
+   }
+   e.preventDefault();
    close();
  });
  document.addEventListener("keydown",e => {
@@ -1243,6 +1397,7 @@ document.querySelectorAll(".chip").forEach((btn) => {
  },{passive:true});
  box.addEventListener("touchmove",e => { if(e.cancelable)e.preventDefault(); },{passive:false});
  box.addEventListener("touchend",e => {
+   if (viewerActive) { touchStart = null; return; }
    if(!touchStart) return;
    const t=e.changedTouches[0];
    const dx=t.clientX-touchStart.x;
@@ -1263,6 +1418,39 @@ document.querySelectorAll(".chip").forEach((btn) => {
      e.stopImmediatePropagation();
    }
  },true);
+})();
+</script>
+<script>
+(() => {
+ const btn=document.getElementById("fullscreen-btn");
+ const icon=document.getElementById("fullscreen-icon");
+ const root=document.documentElement;
+ const current=()=>document.fullscreenElement || document.webkitFullscreenElement;
+ function sync(){
+   const active=!!current();
+   const label=active?"Exit fullscreen":"Enter fullscreen";
+   btn.title=label;btn.setAttribute("aria-label",label);btn.setAttribute("aria-pressed",String(active));
+   icon.setAttribute("d",active?"M2 6h4V2M14 6h-4V2M6 14v-4H2M10 14v-4h4":"M6 2H2v4M10 2h4v4M2 10v4h4M14 10v4h-4");
+ }
+ btn.addEventListener("click",async()=>{
+   try{
+     if(current()){
+       const exit=document.exitFullscreen || document.webkitExitFullscreen;
+       if(exit) await exit.call(document);
+     }else{
+       const enter=root.requestFullscreen || root.webkitRequestFullscreen;
+       if(!enter) throw new Error("Fullscreen is unavailable");
+       await enter.call(root);
+     }
+     sync();
+   }catch(err){
+     btn.title="Fullscreen unavailable here. Use Add to Home screen or Install to open fullscreen.";
+     btn.setAttribute("aria-label",btn.title);
+   }
+ });
+ document.addEventListener("fullscreenchange",sync);
+ document.addEventListener("webkitfullscreenchange",sync);
+ sync();
 })();
 </script>
 </body>

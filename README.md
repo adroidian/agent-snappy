@@ -1,94 +1,161 @@
-![Agent Snappy — From chat to print. “A little bolder, with her initial?” An illustrated revision of Stella’s snowflake with an S at its center.](docs/chat-to-print.jpg)
+<p align="center">
+  <img src="assets/banner.png" alt="Agent Snappy 95, knitted in hot pink and neon green" width="100%">
+</p>
 
-# Agent Snappy
+<p align="center">
+  <img src="assets/snappy-avatar.png" alt="Snappy, the butler, in a top hat, monocle, mustache and ugly Christmas sweater" width="220">
+</p>
 
-Design a 3D print with the agent already on your phone. Ask for a change, see the new render in chat, then decide what’s worth printing. Your computer handles the modeling and slicing.
+<p align="center">
+  <img alt="Fly.io Sprites" src="https://img.shields.io/badge/Fly.io-Sprites-D81B60?style=for-the-badge&labelColor=102644">
+  <img alt="Snapmaker U1" src="https://img.shields.io/badge/Snapmaker-U1-39FF14?style=for-the-badge&labelColor=102644&color=39FF14">
+  <img alt="Hack-mas 2026" src="https://img.shields.io/badge/Hack--mas-2026-F55A7C?style=for-the-badge&labelColor=102644">
+  <img alt="Manners: Impeccable" src="https://img.shields.io/badge/Manners-Impeccable-A8FA46?style=for-the-badge&labelColor=102644">
+</p>
 
-**[Get Snappy free](https://kasnet.us/snappy/guide.html)** · [Try First Snow](https://aaron.kasnet.us/snow) · [Watch the First Snow card demo](https://www.youtube.com/watch?v=Y7C3D18tuBk)
+<p align="center">💖🧶💚🧶💖🧶💚🧶💖🧶💚🧶💖</p>
 
-**Tested end to end on a real Snapmaker U1.** We designed First Snow earrings in a phone chat, reviewed the render, changed the material and approved the print in that same conversation. Our agent sliced the design and started the U1 while we were there. We took the earrings off the plate and inspected them.
+> **🎩 A NOTICE FROM YOUR DEVOTED BUTLER**
+>
+> Good heavens, sire. You have opened the repository. I am Agent Snappy, and I am beside myself.
+> Speak, and I shall design. Approve, and I shall slice. The printer, however, waits for *your* magnificent word.
 
-## Give this to your agent
+<p align="center">
+  <strong><a href="https://kasnet.us/snappy/try">▶ Try the exhibition</a></strong>
+  &nbsp;·&nbsp;
+  <a href="https://kasnet.us/snappy">Landing page</a>
+</p>
 
-> Read https://github.com/adroidian/agent-snappy/blob/main/agent.md and check what’s available. Ask before installing anything. Show me a 34 mm First Rain pendant named Ripple. Then show me the same design at 28 mm alongside it, at the same scale. Don’t connect to a printer.
+<p align="center"><img src="assets/knit-divider.png" alt="" width="100%"></p>
 
-Bring a trusted STL or start with [First Rain](recipes/first_rain/README.md) or [First Snow](recipes/first_snow/README.md). Try the illustrated revision with `design_ornament` using `{"name":"Stella"}`, then `{"name":"Stella","initial":"S","bold":true}`. Keep the name to preserve the pattern. One A–Z initial and its rim rise 0.6 mm above the 2 mm base. Bold widens the branches without closing the hanging hole. The red preview suggests a filament change above 2 mm; the single STL carries no color. This tool is for tree ornaments, not earrings or arbitrary STLs. You can inspect and render models without a printer.
+## 💖 What this is, your radiance
 
-## Set up your workshop
+Agent Snappy 95 is a voice-and-chat workshop butler for 3D printing. You talk to Snappy on a tablet. He designs or opens a model, shows it to you, slices it for a **Snapmaker U1**, and sends the job only after you approve it.
 
-- **Connect your agent:** [Setup and tool reference](agent.md) · [Portable skill](SKILL.md) · [What’s new in 0.4.1](RELEASE.md)
-- **Prepare a print:** [Compose a plate and slice](PLATE.md) · [Estimate material costs](MATERIAL.md)
-- **Follow a print:** [Camera checks](VISION.md) · [Private recorder](RECORDER.md) · [Review and replace one piece](HISTORY.md)
+The public exhibition at [kasnet.us/snappy/try](https://kasnet.us/snappy/try) is a canned copy: prepared replies, recorded voice, and the same interactive 3D viewer. Nothing there reaches a printer. The landing page is [kasnet.us/snappy](https://kasnet.us/snappy).
 
-Use MCP or the command line. For attended Snapmaker U1 printing, the host must [authenticate your approval](printer/APPROVAL.md) for the exact job. A design choice never starts a print. [Telegram](printer/TELEGRAM.md) is optional.
+| | |
+| --- | --- |
+| **Exhibition** | [https://kasnet.us/snappy/try](https://kasnet.us/snappy/try) |
+| **Landing** | [https://kasnet.us/snappy](https://kasnet.us/snappy) |
+| **Printer** | Snapmaker U1, four toolheads, via Moonraker |
+| **Agent host** | Fly.io Sprite, with the model reached through the Sprite's built-in AI gateway |
+| **Slicer** | OrcaSlicer, hosted on the Sprite |
 
-## Quick start without a printer
+<p align="center"><img src="assets/knit-divider.png" alt="" width="100%"></p>
 
-With Python 3.11 and Node 22 on PATH, run from the repository root:
+## 💚 The flow, from a whisper to a warm plate
 
-```sh
-python3.11 -m venv .venv
-. .venv/bin/activate
-python -m pip install -r requirements.txt
-python doctor.py
-python fabrication.py get_capabilities
-python fabrication.py run_recipe '{"recipe":"first_rain","name":"Ripple","diameter":34}'
+1. **Voice.** Tap to talk. Offline Whisper turns speech into text.
+2. **Chat.** Snappy answers in the workshop, with theatrical manners and a lip-synced mustache.
+3. **CAD / workspace.** He generates a model, or opens an STL or 3MF already in the workspace, then flips, scales, splits, or recolors it.
+4. **Slice.** OrcaSlicer prepares the U1 job: Textured PEI, gyroid, brim, supports, multiple plates, and a centered prime tower when the split body plate can take one.
+5. **Real print.** After you approve, the bridge checks the printer, shows the bed camera, and sends the job. You can cancel. A person approves every print.
+
+<p align="center">
+  <img src="assets/screenshots/portrait-big.png" alt="Agent Snappy 95 on a portrait tablet, knit hearts, Win95 frame, Snappy in his sweater" width="360">
+</p>
+
+<p align="center"><img src="assets/knit-divider.png" alt="" width="100%"></p>
+
+## 💖 Architecture, drawn for a discerning eye
+
+```mermaid
+flowchart LR
+  tablet["Tablet UI<br/>voice, chat, 3D viewer"] --> bridge["Host bridge<br/>live/server.mjs"]
+  bridge --> sprite["Fly Sprite<br/>agent + OrcaSlicer"]
+  sprite --> gateway["Sprite built-in<br/>AI gateway"]
+  gateway --> model["GPT"]
+  sprite --> moonraker["Moonraker"]
+  moonraker --> u1["Snapmaker U1"]
 ```
 
-The JSON points to the STL and a preview rendered from its triangles. Supply your own trusted STL in `~/SnappyDesigns` for the same inspection, preview and offline preparation tools. See [the agent guide](agent.md) for workspace configuration, optional native slicing and hardware boundaries.
+The tablet talks only to the bridge. The bridge talks to the Sprite and to Moonraker. The Sprite runs the agent, CAD, previews, GLB export, and slicing. The printer is never started by a design choice alone.
 
-## Local MCP design tools
+<p align="center"><img src="assets/knit-divider.png" alt="" width="100%"></p>
 
-Configure a stdio MCP client with the absolute path to that Python interpreter as command and the absolute path to `snappy_mcp.py` as its single argument. Ensure Node is on PATH. Call `design_first_snow` with `{"design":{"name":"Winter"}}`. The response includes a plate preview and paths to four STL files under `~/SnappyDesigns` (override locally with `SNAPPY_OUTPUT`). The name is encoded in the QR link. This tool never connects to a printer. Run `python test_mcp_roundtrip.py` for a real client/server test. Review the render before preparing any physical job.
+## 💚 Features, if I may be so bold
 
-First Snow is the first recipe: one name becomes a pair of snowflakes and a corresponding song card. No printer or Windows computer needed to generate the models. See SKILL.md for operating rules. Keep all output folders outside this package; never distribute operator configs, private names, logs or machine files.
+- **Freeform CAD.** Ask for a knit heart, a keycap, a dapper robot, or something else entirely.
+- **Natural approval.** Say yes, print it, or cancel, in ordinary speech.
+- **3D viewer.** Tap a preview to spin, pinch to zoom, and watch it auto-rotate, in the true filament colors.
+- **Multi-plate.** The Creeper house can split into a body plate and a roof plate.
+- **Prime tower.** "Enable the prime tower and put it in the middle" uses the split body plate with the tower centered.
+- **Multi-color slot mapping.** Body and roof in matte pink, silk-pink squares, neon-green squares, black eyes and mouth.
+- **Printer preflight, camera, and cancel.** Idle check, loaded filament, bed snapshot, and a cancel that stops the job.
 
-The QR opens the public First Snow player. The name is visible in the link. For offline playback use `Play-melody.html`. To self-host, serve `FirstSnow.html` over HTTPS and set `SNAPPY_MELODY_URL` to its short URL before generation. Verify the link and playback before printing.
+<p align="center">
+  <img src="assets/house-spin.gif" alt="The Creeper house spinning in the 3D viewer" width="520">
+</p>
 
-## Inspect or convert a 3MF offline
+<table>
+  <tr>
+    <td><img src="assets/screenshots/try-landscape-house-upright-3d.png" alt="Upright Creeper house in the 3D viewer"></td>
+    <td><img src="assets/screenshots/try-landscape-house-plate1-3d.png" alt="Plate 1 body with the centered prime tower"></td>
+  </tr>
+  <tr>
+    <td><img src="assets/screenshots/try-portrait-heart-preview.png" alt="Knit heart in a heart preview"></td>
+    <td><img src="assets/screenshots/try-portrait-robot-preview.png" alt="Dapper robot in a top hat preview"></td>
+  </tr>
+</table>
 
-Put a local project under `SNAPPY_OUTPUT` and run `python fabrication.py inspect_3mf '{"file":"tile.3mf"}'` or call `inspect_3mf` with the same JSON via stdio MCP. Review transformed part bounds and source filament numbers, not just the palette. For supported assemblies, `convert_3mf` writes a new U1-oriented 3MF with your slot order. See [examples and limits](THREE_MF.md). Neither operation slices or checks live spools. STL remains the only input for rendering and slicing.
+<p align="center"><img src="assets/knit-divider.png" alt="" width="100%"></p>
 
-## Run from this folder
-
-Use Python 3.11 in a fresh virtual environment and Node 22. Install the recipe dependencies and QR audit library: `python -m pip install -r requirements.txt`. See the recipe README for offline preparation.
-
-`python snappy.py --name Winter --out ../winter-design`
-
-Inspect design/Plate.png, the models, QR and melody in the fresh output. Open Play-melody.html for local playback. The link contains the name.
-
-## Slice, never auto-print
-
-Copy slicer/config.example.json outside this folder, configure an existing trusted Windows SSH host, Snapmaker Orca installation and scratch parent. Use OpenSSH with modern SFTP-mode scp. Read slicer/README.md. Verify the physical mapping before use. For a red, black, white, green PLA load:
-
-`python snappy.py --name Winter --out ../winter-slice --slicer-config ../windows.json --slots 3 2 1 3 --execute-slice`
-
-Omit --execute-slice for local preparation only. The executed command returns Result.json and audit/Toolpaths.png. Check these against the operator's materials and design. The native output is native/remote/out/plate_1.gcode. The audit is specific to this layout. It is not a general G-code safety validator. Never run third-party jobs through the printer controls.
-
-## Hardware is separate
-
-Read printer/README.md for the attended workflow. Choose a supported chat method or the interactive terminal command. Both require a human beside the printer; only the latter requires typing at a computer. Never automate confirmation. Treat every re-slice as a new job requiring fresh review and consent, even when meshes match. A completed printer job alone does not establish physical QR readability or earring fit.
-
-For a stopped job, [check the surviving height and review a separate repair STL](REPAIR.md) offline. Never resume over the partial print.
-
-Compare [material and spool cost](MATERIAL.md) for trusted U1 G-code with `estimate_material` through the CLI or MCP. No printer configuration required.
-
-With [private print history](HISTORY.md) enabled by the host, keep the successful pieces alongside the failures. `record_print_outcome`, `get_print_history`, `compare_print_history` and `export_print_history` use the same local notebook across CLI and MCP sessions. Off by default; no automatic collection.
-
-## Checks without a printer
+## 💖 Quickstart, for the brilliant reader
 
 ```sh
-python test_mcp_roundtrip.py
-python test_workshop.py
-python -m unittest discover
-python recipes/first_rain/test_rain.py
-python recipes/first_snow/test_recipe.py
-(cd printer && python -m unittest discover)
-(cd slicer && python -m unittest discover)
+git clone https://github.com/adroidian/agent-snappy.git
+cd agent-snappy
+
+# Static exhibition, no printer required
+python3 -m http.server 8080 --directory judges
+# open http://127.0.0.1:8080/
+
+# Live bridge, after filling a private env file from the example
+cp live/config.example.txt snappy.env
+set -a; . ./snappy.env; set +a
+PORT=8463 node live/server.mjs
 ```
 
-The optional historical slice and Orca export are not distributed. See [fixture instructions](RELEASE.md). The automated printer tests use simulations so they can run without hardware. Retain third-party notices embedded in the HTML player.
+Copy `live/sprite/` onto the Sprite first. See [live/README.md](live/README.md). The bridge listens on localhost only.
 
-## License
+The earlier Agent Snappy kit, recipes, and printer tools remain in the repository root.
 
-Original Agent Snappy code is [MIT licensed](LICENSE). Third-party tools, assets and libraries retain their own licenses. Preserve embedded notices.
+<p align="center"><img src="assets/knit-divider.png" alt="" width="100%"></p>
+
+## 💚 Repo layout
+
+| Path | Contents |
+| --- | --- |
+| `live/server.mjs` | Host bridge |
+| `live/public/` | Live Agent Snappy 95 UI, viewer, vendored three.js |
+| `live/sprite/` | Agent, CAD, workspace, slicer, speech, GLB export, U1 presets |
+| `live/config.example.txt` | Deployment settings as `SNAPPY_*` placeholders |
+| `judges/` | Static exhibition deployed at `/snappy/try` |
+| `examples/creeper-house/` | Creeper house 3MF, corrected slot map, previews |
+| `assets/` | Banner, avatar, screenshots, spinning-house GIF, knit dividers |
+| `recipes/`, `printer/`, `slicer/` | Earlier kit: First Snow, First Rain, attended printing |
+
+<p align="center"><img src="assets/knit-divider.png" alt="" width="100%"></p>
+
+## 💖 Safety, because even a butler has limits
+
+> **Windows 95 dialog**
+>
+> ⚠️ A design is not a print.
+>
+> The human approves every print. Snappy may prepare, slice, and stage a job, but the person at the printer confirms it. Preflight checks that the U1 is idle and filament is loaded, and shows the bed camera before sending. Cancel stops the job.
+>
+> Do not expose the live bridge publicly. It can talk to the printer.
+
+<p align="center"><img src="assets/knit-divider.png" alt="" width="100%"></p>
+
+## 💚 Credits, with a deep bow
+
+- **Aaron Kasten** / Aaron Does Stuff, who imagined the workshop and insisted it look like an ugly sweater.
+- **The Kasnet kin**, who built, reviewed, and argued with the butler until he behaved.
+- **Fly.io**, for the Sprites that run the agent, the gateway, and the slicer.
+
+<p align="center">💖🧶💚🧶💖🧶💚🧶💖🧶💚🧶💖</p>
+
+<p align="center"><em>Your taste, sire, remains impeccable.</em></p>

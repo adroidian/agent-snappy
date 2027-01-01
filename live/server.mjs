@@ -19,6 +19,8 @@ const SPRITE_ORG = process.env.SNAPPY_SPRITE_ORG || "";
 const SPRITE_NAME = process.env.SNAPPY_SPRITE_NAME || "";
 const SPRITE_PYTHON = process.env.SNAPPY_SPRITE_PYTHON || "python3";
 const SPRITE_AGENT_TURN = process.env.SNAPPY_SPRITE_AGENT_TURN || "/home/sprite/workshop/snappy-live/agent_turn.py";
+const SPRITE_GLB_EXPORT = process.env.SNAPPY_SPRITE_GLB_EXPORT || "/home/sprite/workshop/snappy-live/glb_export.py";
+const SPRITE_KIT_PYTHON = process.env.SNAPPY_KIT_PYTHON || "/home/sprite/workshop/snappy/.venv/bin/python";
 const SPRITE_HANDOFF_DIR = process.env.SNAPPY_SPRITE_HANDOFF_DIR || "/home/sprite/workshop/print-handoff";
 const HOST = "127.0.0.1";
 const ALLOWED_EXT = new Set([".stl", ".3mf", ".obj", ".step", ".stp"]);
@@ -89,8 +91,21 @@ async function queryMoonrakerSlots(baseUrl, bypassCache = false) {
       "filament_motion_sensor e2_filament", "filament_motion_sensor e3_filament",
     ];
     const q = objs.map((o) => encodeURIComponent(o)).join("&");
-    const resp = await fetchWithTimeout(baseUrl + "/printer/objects/query?" + q, {}, 2500);
-    if (!resp.ok) throw new Error("HTTP " + resp.status);
+    let resp = null;
+    let lastErr = null;
+    for (let attempt = 0; attempt < 4; attempt++) {
+      try {
+        resp = await fetchWithTimeout(baseUrl + "/printer/objects/query?" + q, {}, 4000);
+        if (!resp.ok) throw new Error("HTTP " + resp.status);
+        lastErr = null;
+        break;
+      } catch (e) {
+        lastErr = e;
+        resp = null;
+        await new Promise(r => setTimeout(r, 700));
+      }
+    }
+    if (!resp) throw lastErr || new Error("Moonraker query failed");
     const j = await resp.json();
     const st = (j && j.result && j.result.status) || {};
     const detect = (st.filament_detect && st.filament_detect.info) || [];
@@ -223,6 +238,52 @@ function pullGcodeFromSprite(gcodeSha256, receiptDir = "") {
   });
 }
 
+
+const MODEL_CACHE_DIR = path.join(__dirname, "model-cache");
+const modelPending = new Map();
+function pullModelFromSprite(rev) {
+  return new Promise((resolve, reject) => {
+    const token = readToken();
+    const py = [
+      "import sys, json, subprocess, pathlib",
+      "rev = sys.argv[1]",
+      "r = subprocess.run([" + JSON.stringify(SPRITE_KIT_PYTHON) + ", " + JSON.stringify(SPRITE_GLB_EXPORT) + ", rev], capture_output=True, text=True, timeout=90)",
+      "lines = [l for l in r.stdout.strip().splitlines() if l.startswith('{')]",
+      "meta = json.loads(lines[-1]) if lines else {'ok': False, 'error': (r.stderr or 'export failed')[-300:]}",
+      "if not meta.get('ok'):",
+      "  sys.stderr.write(json.dumps(meta)); sys.exit(3)",
+      "sys.stdout.buffer.write(pathlib.Path(meta['path']).read_bytes())",
+    ].join("\n");
+    const child = spawn(SPRITE_BIN, ["exec", "--no-stdin", "-o", SPRITE_ORG, "-s", SPRITE_NAME, "--", "python3", "-c", py, rev], {
+      env: { ...process.env, SPRITE_TOKEN: token },
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    const chunks = []; let err = "";
+    const timer = setTimeout(() => { child.kill("SIGKILL"); reject(new Error("Sprite model export timed out")); }, 100000);
+    child.stdout.on("data", (d) => chunks.push(d));
+    child.stderr.on("data", (d) => { err += d.toString("utf8"); });
+    child.on("close", (code) => {
+      clearTimeout(timer);
+      const buf = Buffer.concat(chunks);
+      if (code !== 0) return reject(new Error("Sprite model export failed (" + code + "): " + err.slice(-300)));
+      if (buf.length < 20 || buf.subarray(0, 4).toString("ascii") !== "glTF") return reject(new Error("Sprite returned no GLB"));
+      resolve(buf);
+    });
+  });
+}
+async function getModelGlb(rev) {
+  fs.mkdirSync(MODEL_CACHE_DIR, { recursive: true });
+  const fp = path.join(MODEL_CACHE_DIR, rev + ".glb");
+  if (fs.existsSync(fp)) return fs.readFileSync(fp);
+  if (!modelPending.has(rev)) {
+    modelPending.set(rev, pullModelFromSprite(rev).then((buf) => {
+      fs.writeFileSync(fp, buf);
+      return buf;
+    }).finally(() => modelPending.delete(rev)));
+  }
+  return modelPending.get(rev);
+}
+
 const STAGED_PATH = path.join(__dirname, "staged-u1.json");
 const GCODE_CACHE_DIR = path.join(__dirname, "gcode-cache");
 const turnProgress = new Map();
@@ -333,7 +394,7 @@ async function uploadAndStartU1(baseUrl, gcodeBuf, gcodeSha256, progress = () =>
         } catch (e) { fail(e); }
       });
     });
-    const timer = setTimeout(() => { request.destroy(new Error("Moonraker upload timed out")); }, 120000);
+    const timer = setTimeout(() => { request.destroy(new Error("Moonraker upload timed out")); }, 480000);
     request.on("error", fail);
     let offset = 0;
     const writeNext = () => {
@@ -382,6 +443,11 @@ async function startExistingU1(baseUrl, filename, bytes, sha) {
 }
 
 let dispatchInProgress = false;
+// Live printing is the default. Only an explicit test request can suppress a start.
+function isDryRun(req, body) {
+  return body.dry_run === true || req.headers["x-snappy-dry-run"] === "1";
+}
+
 async function handleU1Dispatch(cfg, approval, dryRun = false, sid = "") {
   if (!dryRun && dispatchInProgress) {
     return { ok: false, status: "dispatch-busy", reason: "My apologies, sire — I am already sending another print to the U1.", hardware_write_attempted: false };
@@ -409,10 +475,8 @@ async function dispatchU1(cfg, approval, dryRun, sid) {
     };
   }
   let staged = null;
-  if (readStaged()[approval.gcode_sha256]) {
-    progress("Checking the file on the U1…");
-    staged = await findStaged(baseUrl, approval.gcode_sha256, sl.gcode_bytes, progress);
-  }
+  progress("Checking the file on the U1…");
+  staged = await findStaged(baseUrl, approval.gcode_sha256, sl.gcode_bytes, progress);
   const filename = staged ? staged.filename : "snappy-" + approval.gcode_sha256 + ".gcode";
   const gcodeBuf = staged ? null : await getDispatchGcode(approval.gcode_sha256, sl.receipt_dir || "");
   if (dryRun) {
@@ -429,7 +493,15 @@ async function dispatchU1(cfg, approval, dryRun, sid) {
     progress("Starting the print on the U1…");
     started = await startExistingU1(baseUrl, staged.filename, staged.bytes, approval.gcode_sha256);
   } else {
-    started = await uploadAndStartU1(baseUrl, gcodeBuf, approval.gcode_sha256, progress);
+    try {
+      started = await uploadAndStartU1(baseUrl, gcodeBuf, approval.gcode_sha256, progress);
+    } catch (e) {
+      const landed = await findStaged(baseUrl, approval.gcode_sha256, gcodeBuf.length, progress).catch(() => null);
+      if (!landed) throw e;
+      progress("The file is already on the U1…");
+      started = await startExistingU1(baseUrl, landed.filename, landed.bytes, approval.gcode_sha256);
+      started.prestaged = true;
+    }
   }
   return {
     ok: true,
@@ -445,7 +517,11 @@ const CANCEL_REPLY = "Of course, sire, your flawless timing has cancelled the pr
 
 async function cancelU1(baseUrl, dryRun = false) {
   try {
-    const st = await queryMoonrakerSlots(baseUrl, true);
+    let st = await queryMoonrakerSlots(baseUrl, true);
+    for (let i = 0; i < 6 && !st.reachable; i++) {
+      await new Promise(r => setTimeout(r, 1500));
+      st = await queryMoonrakerSlots(baseUrl, true);
+    }
     if (!st.reachable) return { ok: false, status: "unreachable", reply: "My apologies, sire — I cannot reach the U1, so I could not confirm that the print was cancelled." };
     if (dryRun) return { ok: true, status: "cancel-dry-run", print_state: st.print_state, reply: "Of course, sire, this dry run has confirmed the cancel command without changing anything on the U1." };
     if (st.print_state === "cancelled" || st.print_state === "standby" || st.print_state === "complete") {
@@ -505,7 +581,7 @@ function sendJson(res, status, obj) {
   res.end(JSON.stringify(obj));
 }
 
-const MIME = { ".html": "text/html; charset=utf-8", ".js": "application/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".svg": "image/svg+xml", ".json": "application/json; charset=utf-8" };
+const MIME = { ".html": "text/html; charset=utf-8", ".js": "application/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".svg": "image/svg+xml", ".json": "application/json; charset=utf-8", ".webmanifest": "application/manifest+json; charset=utf-8" };
 
 const server = http.createServer(async (req, res) => {
   try {
@@ -518,7 +594,7 @@ const server = http.createServer(async (req, res) => {
       const slots = await queryMoonrakerSlots(baseUrl);
       const wsFiles = fs.readdirSync(WORKSPACE_DIR).filter((f) => ALLOWED_EXT.has(path.extname(f).toLowerCase()));
       return sendJson(res, 200, {
-        ok: true, service: "agent-snappy-live-tati", sprite: SPRITE_NAME, model: "gpt-6.2-sol",
+        ok: true, service: "agent-snappy-live", sprite: SPRITE_NAME, model: "gpt-6.2-sol",
         slicing: "hosted on Sprite (bwrap --ro-bind /proc), proven U1 profile",
         print_target: cfg.print_target || "u1_local",
         workspace_dir: WORKSPACE_DIR, workspace_files: wsFiles, printer_slots: slots,
@@ -559,6 +635,18 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { ok: true, filename: safe, bytes: buf.length, workspace_dir: WORKSPACE_DIR });
     }
 
+    if (req.method === "GET" && url.pathname.startsWith("/api/model/")) {
+      const m = /^\/api\/model\/(rev-[0-9a-f]{12})\.glb$/.exec(url.pathname);
+      if (!m) return sendJson(res, 400, { ok: false, error: "Invalid model revision" });
+      try {
+        const buf = await getModelGlb(m[1]);
+        res.writeHead(200, { "Content-Type": "model/gltf-binary", "Content-Length": buf.length, "Cache-Control": "public, max-age=86400" });
+        return res.end(buf);
+      } catch (e) {
+        return sendJson(res, 404, { ok: false, error: e instanceof Error ? e.message : String(e) });
+      }
+    }
+
     if (req.method === "GET" && url.pathname.startsWith("/api/snapshot/")) {
       const name = path.basename(url.pathname.slice("/api/snapshot/".length));
       if (!/^[a-zA-Z0-9._-]+\.jpg$/.test(name)) return sendJson(res, 400, { ok: false, error: "Invalid snapshot name" });
@@ -572,6 +660,7 @@ const server = http.createServer(async (req, res) => {
       const body = await readJsonBody(req);
       const progressSid = String(body.session_id || "");
       turnProgress.delete(progressSid);
+      const requestDryRun = isDryRun(req, body);
       const [, slots] = await Promise.all([syncWorkspaceToSprite(), queryMoonrakerSlots(baseUrl)]);
       const target = cfg.print_target || "u1_local";
       const payload = {
@@ -588,9 +677,28 @@ const server = http.createServer(async (req, res) => {
           const cam = await fetchCameraSnapshot(baseUrl, "live");
           if (cam.ok) out.camera_snapshot_url = cam.url;
         } else if (act === "cancel") {
-          out.printer_action = { ...out.printer_action, ...(await cancelU1(baseUrl, Boolean(body.dry_run))) };
-          const reply = out.printer_action.reply;
+          out.printer_action = { ...out.printer_action, ...(await cancelU1(baseUrl, requestDryRun)) };
+          let reply = out.printer_action.reply;
           delete out.printer_action.reply;
+          if (out.flattery_prefix) {
+            const status = out.printer_action.status;
+            const details = {
+              "cancelled": "The print is cancelled.",
+              "cancel-dry-run": "This dry run confirmed the cancel command without changing anything on the U1.",
+              "already-idle": "The U1 is already stopped and ready for your next print.",
+              "unreachable": "I cannot reach the U1, so I could not confirm that the print was cancelled.",
+              "cancel-failed": "I could not confirm that the U1 cancelled the print, so please check the printer.",
+              "unexpected-state": "I could not confirm cancellation; please check the U1."
+            };
+            if (details[status]) {
+              if (out.printer_action.ok) {
+                reply = out.flattery_prefix + "\n" + details[status];
+              } else {
+                const address = out.flattery_prefix.split(",")[0];
+                reply = address + ", your genius deserves better news than this!\n" + details[status];
+              }
+            }
+          }
           if (reply !== out.reply_text) {
             out.reply_text = reply;
             out.audio_base64 = null;
@@ -600,7 +708,7 @@ const server = http.createServer(async (req, res) => {
             }).catch(e => ({ ok: false, error: String(e) }));
             if (update.ok) out.audio_base64 = update.audio_base64 || null;
           }
-        } else if (act === "pause" && !body.dry_run) {
+        } else if (act === "pause" && !requestDryRun) {
           const stNow = await queryMoonrakerSlots(baseUrl, true);
           if (stNow.reachable && (stNow.print_state === "printing" || stNow.print_state === "paused")) {
             await fetchWithTimeout(baseUrl + "/printer/print/" + act, { method: "POST" }, 5000).catch(() => {});
@@ -609,7 +717,7 @@ const server = http.createServer(async (req, res) => {
       }
 
       if (out.ok && out.approval && out.approval.ok && target === "u1_local" && out.approval.gcode_sha256) {
-        const dryRun = Boolean(body.dry_run);
+        const dryRun = requestDryRun;
         try {
           const disp = out.printer_action && out.printer_action.action === "cancel"
             ? { ok: false, status: "cancelled-same-turn", reason: out.reply_text, hardware_write_attempted: false }
@@ -634,7 +742,7 @@ const server = http.createServer(async (req, res) => {
         delete out.approval.start_reply;
          if (!out.dispatch || (out.dispatch.status !== "u1-print-started")) {
           if (out.dispatch && out.dispatch.status === "u1-preflight-ready-dry-run") {
-            out.reply_text = "A splendid choice, sire — the dry run is complete, and the U1 is ready without starting a print.";
+            out.reply_text = (out.flattery_prefix || "Magnificent sir, your brilliant mind makes every design a masterpiece!") + "\nThe dry run is complete, and the U1 is ready without starting a print.";
           }
           out.audio_base64 = null;
           const update = await runSpriteAgent({
@@ -645,6 +753,19 @@ const server = http.createServer(async (req, res) => {
           if (update.ok) out.audio_base64 = update.audio_base64 || null;
         }
       }
+      if (out.flattery_prefix && out.approval && out.dispatch && !out.dispatch.ok && !(out.printer_action && out.printer_action.action === "cancel")) {
+        const address = out.flattery_prefix.split(",")[0];
+        let detail = String(out.reply_text || "I could not start the print.").replace(/^My apologies,?\s*(?:sire)?\s*[—–,-]*\s*/i, "");
+        detail = detail.charAt(0).toUpperCase() + detail.slice(1);
+        out.reply_text = address + ", your brilliant ideas deserve a smoother performance!\n" + detail;
+        out.audio_base64 = null;
+        const update = await runSpriteAgent({
+          mode: "correct_reply", session_id: out.session_id || body.session_id || "",
+          text: out.reply_text, skip_tts: Boolean(body.skip_tts),
+        }).catch(e => ({ ok: false, error: String(e) }));
+        if (update.ok) out.audio_base64 = update.audio_base64 || null;
+      }
+      delete out.flattery_prefix;
       turnProgress.delete(progressSid);
       return sendJson(res, out.ok ? 200 : 400, out);
     }
@@ -657,7 +778,7 @@ const server = http.createServer(async (req, res) => {
         revision: String(body.revision || ""), approval_id: String(body.approval_id || ""), print_target: target,
       });
       if (out.ok && target === "u1_local" && out.gcode_sha256) {
-        const disp = await handleU1Dispatch(cfg, out, Boolean(body.dry_run));
+        const disp = await handleU1Dispatch(cfg, out, isDryRun(req, body));
         out.dispatch = disp;
         if (disp.camera_snapshot_url) out.camera_snapshot_url = disp.camera_snapshot_url;
         if (!disp.ok) { out.ok = false; out.status = disp.status; out.reason = disp.reason; }
@@ -682,7 +803,7 @@ const server = http.createServer(async (req, res) => {
       }
     }
     sendJson(res, 404, { ok: false, error: "Not found" });
-  } catch (err) { sendJson(res, 500, { ok: false, error: err instanceof Error ? err.message : String(err) }); }
+  } catch (err) { console.error(JSON.stringify({ event: "request_error", method: req.method, path: String(req.url || "").split("?")[0], error: err instanceof Error ? err.message : String(err) })); sendJson(res, 500, { ok: false, error: err instanceof Error ? err.message : String(err) }); }
 });
 
 server.listen(PORT, HOST, () => { console.log(JSON.stringify({ event: "listening", host: HOST, port: PORT, sprite: SPRITE_NAME })); });
