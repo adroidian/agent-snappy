@@ -12,3 +12,17 @@
 __pycache__/
 recipes/first_snow/tests/
 SnappyDesigns/
+
+# live runtime state
+live/bridge/config.json
+live/bridge/staged-u1.json
+live/bridge/sprite.token
+live/bridge/snapshots/
+live/bridge/gcode-cache/
+live/bridge/workspace/
+live/bridge/*.bak-*
+live/**/e2e-evidence.json
+!live/workers/starter-designs.json
+!live/workers/slice-presets-proven/*.json
+!examples/creeper-house/house.3mf.slots.json
+!examples/creeper-house/original.3mf

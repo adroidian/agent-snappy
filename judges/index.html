@@ -1,0 +1,1127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agent Snappy 95 · Exhibition</title>
+<meta name="robots" content="noindex">
+<style>
+:root{
+  color-scheme:light;
+  --navy:#102644;
+  --pink:#ff449a;
+  --lime:#a8fa46;
+  --cream:#fff2cf;
+  --teal:#03735e;
+  --silver:#dedfd8;
+  --ink:#182e3b;
+  --knit:url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNDAiIGhlaWdodD0iMTkyIiB2aWV3Qm94PSIwIDAgNjAgNDgiPjxkZWZzPjxwYXRoIGlkPSJoIiBkPSJNLTktNmgydi0yaDV2MmgydjJoMXYtMmgydi0yaDV2MmgydjdoLTJ2MmgtMnYyaC0ydjJoLTJ2MmgtM1Y3aC0yVjVoLTJWM2gtMlYxaC0yeiIvPjxwYXR0ZXJuIGlkPSJrIiB3aWR0aD0iMSIgaGVpZ2h0PSIxIiBwYXR0ZXJuVW5pdHM9InVzZXJTcGFjZU9uVXNlIj48cGF0aCBkPSJNMCAwTC41IC44NSAxIDAiIHN0cm9rZT0iIzM3MDYzNSIgb3BhY2l0eT0iLjMzIiBmaWxsPSJub25lIiBzdHJva2Utd2lkdGg9Ii4yMyIvPjwvcGF0dGVybj48ZyBpZD0icGFpciI+PHVzZSBocmVmPSIjaCIgZmlsbD0iI2ZmMjU4YiIgc3Ryb2tlPSIjMzYxMTNjIiBzdHJva2Utd2lkdGg9IjEuNiIvPjx1c2UgaHJlZj0iI2giIHRyYW5zZm9ybT0ic2NhbGUoLjU0KSIgZmlsbD0iI2JhZmYxZSIvPjxwYXRoIGZpbGw9IiNmZmY3Y2IiIGQ9Ik0tNy01aDR2MWgtM3YyaC0xeiIvPjwvZz48ZyBpZD0icm93Ij48dXNlIGhyZWY9IiNwYWlyIiB4PSIxNSIvPjx1c2UgaHJlZj0iI3BhaXIiIHg9IjQ1Ii8+PC9nPjwvZGVmcz48cGF0aCBmaWxsPSIjYThmYTI0IiBkPSJNMCAwaDYwdjI0SDB6Ii8+PHBhdGggZmlsbD0iI2ZmMzU5ZiIgZD0iTTAgMjRoNjB2MjRIMHoiLz48dXNlIGhyZWY9IiNyb3ciIHk9IjEyIi8+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMCAzNikiIGZpbGw9IiNhZmZmMjUiIHN0cm9rZT0iIzM2MTEzYyIgc3Ryb2tlLXdpZHRoPSIxLjYiPjx1c2UgaHJlZj0iI2giLz48dXNlIGhyZWY9IiNoIiB4PSIzMCIvPjx1c2UgaHJlZj0iI2giIHg9IjYwIi8+PC9nPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDAgMzYpIHNjYWxlKC41NCkiIGZpbGw9IiNmZjI1OGIiPjx1c2UgaHJlZj0iI2giLz48dXNlIGhyZWY9IiNoIiB4PSI1NS41NTU2Ii8+PHVzZSBocmVmPSIjaCIgeD0iMTExLjExMSIvPjwvZz48cGF0aCBmaWxsPSIjZmZmM2M5IiBkPSJNMCAyMmg2MHY0SDB6TTAgMGg2MHYySDB6TTAgNDZoNjB2MkgweiIvPjxwYXRoIHN0cm9rZT0iIzE2MjY0MiIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtZGFzaGFycmF5PSIyIDIiIGQ9Ik0wIDI0SDYwTTAgMUg2ME0wIDQ3SDYwIi8+PHBhdGggZmlsbD0idXJsKCNrKSIgZD0iTTAgMGg2MHY0OEgweiIvPjwvc3ZnPg==');
+  font-family:Tahoma,Verdana,sans-serif;
+  color:var(--ink);
+  background:#102644;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  min-height:100dvh;
+  background:var(--knit) center top / clamp(150px,13vw,230px) auto repeat;
+  padding:clamp(8px,1.4vw,20px);
+  display:flex;
+  justify-content:center;
+  align-items:stretch;
+}
+::selection{background:var(--lime);color:var(--navy)}
+[hidden]{display:none!important}
+p,h1,h2,h3{margin:0}
+
+#trail{
+  position:fixed;
+  inset:0;
+  width:100vw;
+  height:100vh;
+  pointer-events:none;
+  z-index:9999;
+}
+
+button{
+  font:inherit;
+  font-weight:700;
+  color:var(--navy);
+  cursor:pointer;
+  touch-action:manipulation;
+  background:var(--silver);
+  border:3px solid;
+  border-color:#fff #4f605c #4f605c #fff;
+  border-radius:0;
+}
+button:active:not(:disabled){border-color:#4f605c #fff #fff #4f605c}
+button:disabled{cursor:default;opacity:.6}
+button:focus-visible{outline:3px solid #810541;outline-offset:2px}
+button:not(:disabled):hover{filter:brightness(1.05)}
+
+.shell{
+  width:100%;
+  max-width:1380px;
+  background:var(--silver);
+  border:3px solid;
+  border-color:#fff #3d4d49 #3d4d49 #fff;
+  padding:4px;
+  box-shadow:8px 10px 0 #10264499;
+  display:flex;
+  flex-direction:column;
+  min-height:calc(100dvh - clamp(16px,2.8vw,40px));
+  max-height:calc(100dvh - clamp(16px,2.8vw,40px));
+}
+
+.titlebar{
+  background:var(--navy);
+  color:#fff;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  padding:8px 12px;
+  font-weight:700;
+  flex:none;
+}
+.wordmark{display:flex;align-items:center;gap:9px;font-size:clamp(16px,1.4vw,22px)}
+.mark{
+  background:var(--lime);
+  color:var(--navy);
+  display:inline-grid;
+  place-items:center;
+  width:1.45em;
+  height:1.45em;
+  border:2px outset #dbffa5;
+  font-weight:900;
+}
+.edition{color:var(--lime)}
+.title-right{display:flex;align-items:center;gap:10px;font-size:12px}
+.lamp{
+  width:11px;height:11px;border-radius:50%;
+  background:var(--lime);
+  border:1.5px solid #fff;
+  box-shadow:0 0 6px var(--lime);
+  flex:none;
+}
+.lamp.listening{background:var(--pink);box-shadow:0 0 10px var(--pink);animation:pulse 1s infinite}
+.lamp.thinking{background:#ffe66d;box-shadow:0 0 8px #ffe66d;animation:pulse .7s infinite}
+.lamp.speaking{background:var(--lime);box-shadow:0 0 12px var(--lime);animation:pulse .55s infinite}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.28)}}
+.slice-tag{color:var(--cream);font-weight:600;white-space:nowrap}
+.reset-btn{padding:3px 9px;font-size:12px;min-height:28px}
+
+.desk{
+  flex:1;
+  min-height:0;
+  padding:clamp(8px,1.2vw,16px);
+  display:grid;
+  grid-template-columns:minmax(270px,360px) minmax(0,1fr);
+  gap:clamp(10px,1.3vw,18px);
+}
+
+.window{
+  background:var(--silver);
+  border:3px solid;
+  border-color:#fff #3d4d49 #3d4d49 #fff;
+  padding:4px;
+  display:flex;
+  flex-direction:column;
+  min-width:0;
+  min-height:0;
+  position:relative;
+}
+.window h2{
+  background:var(--teal);
+  color:#fff;
+  padding:6px 10px;
+  font-size:14px;
+  letter-spacing:.02em;
+  flex:none;
+}
+
+.stage{
+  flex:1;
+  background:var(--knit) center top / 170px auto repeat;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:18px;
+  padding:20px 16px;
+  border:3px inset #9bacac;
+}
+.portrait-wrap{
+  width:min(254px, 72%);
+  aspect-ratio:1/1;
+  border-radius:50%;
+  overflow:hidden;
+  background:#101c30;
+  box-shadow:0 0 0 5px var(--cream), 0 0 0 10px var(--pink), 0 10px 0 10px #07122666;
+  transition:transform .18s ease, box-shadow .18s ease;
+  flex:none;
+}
+.portrait-wrap canvas{
+  width:100%;
+  height:100%;
+  display:block;
+}
+.portrait-wrap.listening{
+  box-shadow:0 0 0 5px var(--cream), 0 0 0 11px var(--pink), 0 0 26px var(--pink);
+  transform:scale(1.03);
+}
+.portrait-wrap.thinking{
+  box-shadow:0 0 0 5px var(--cream), 0 0 0 11px #ffe66d, 0 0 20px #ffe66d99;
+}
+.portrait-wrap.speaking{
+  box-shadow:0 0 0 5px var(--cream), 0 0 0 11px var(--lime), 0 0 26px var(--lime);
+}
+
+.talk{
+  width:100%;
+  min-height:76px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:.42em;
+  background:var(--lime);
+  color:var(--navy);
+  font-size:clamp(22px,2.1vw,32px);
+  line-height:1.1;
+  padding:.5em .75em;
+  box-shadow:0 4px 0 #071226aa;
+}
+.talk svg{width:.92em;height:.92em;flex:none}
+.talk[data-recording="true"]{background:var(--pink);color:#fff}
+
+.chat-body{
+  flex:1;
+  min-height:0;
+  display:flex;
+  flex-direction:column;
+  background:var(--cream);
+  border:3px inset #9bacac;
+  position:relative;
+}
+.drop-overlay{
+  position:absolute;
+  inset:0;
+  background:#102644d8;
+  color:var(--lime);
+  display:grid;
+  place-items:center;
+  font-size:20px;
+  font-weight:700;
+  border:4px dashed var(--pink);
+  z-index:20;
+}
+.chat-list{
+  flex:1;
+  min-height:0;
+  overflow-y:auto;
+  padding:14px;
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+}
+
+.chips{
+  margin-top:auto;
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  padding-top:8px;
+}
+.chip{
+  background:#ffd1e7;
+  color:var(--navy);
+  font-size:13px;
+  padding:7px 11px;
+  min-height:36px;
+}
+
+.msg{
+  max-width:88%;
+  padding:10px 12px;
+  border:2px solid var(--navy);
+  box-shadow:3px 3px 0 #10264444;
+  line-height:1.4;
+  font-size:15px;
+  overflow-wrap:anywhere;
+}
+.msg.user{align-self:flex-end;background:var(--lime);color:var(--navy)}
+.msg.snappy{align-self:flex-start;background:#fff;color:var(--ink)}
+.msg.error{
+  align-self:center;
+  background:#ffd1e7;
+  color:#6a0434;
+  border-color:#810541;
+  font-weight:700;
+  font-size:14px;
+}
+.msg-row{display:flex;align-items:flex-start;gap:8px}
+.msg-text{flex:1;white-space:pre-wrap}
+.replay-btn{
+  flex:none;
+  width:28px;
+  height:28px;
+  min-height:28px;
+  padding:0;
+  display:inline-grid;
+  place-items:center;
+  background:var(--cream);
+  font-size:13px;
+  border-width:2px;
+}
+
+.design-inline{
+  margin-top:10px;
+  padding:10px;
+  background:var(--cream);
+  border:2px solid var(--navy);
+  display:flex;
+  gap:12px;
+  align-items:flex-start;
+  flex-wrap:wrap;
+}
+.design-inline img{
+  width:368px;
+  height:auto;
+  aspect-ratio:4/3;
+  max-width:100%;
+  object-fit:contain;
+  background:#fff3d0;
+  border:2px solid var(--navy);
+  flex:none;
+}
+.design-meta{
+  flex:1;
+  min-width:190px;
+  font-size:12.5px;
+  line-height:1.45;
+  color:var(--navy);
+}
+.design-meta strong{display:block;font-size:13.5px;margin-bottom:4px}
+.setting-pills{
+  display:flex;
+  flex-wrap:wrap;
+  gap:5px;
+  margin-top:6px;
+}
+.pill{
+  background:#fff;
+  border:1.5px solid var(--navy);
+  padding:2px 6px;
+  font-size:11.5px;
+  font-weight:700;
+  color:var(--navy);
+}
+.pill.accent{background:var(--lime)}
+.pill.pink{background:#ffd1e7}
+
+.cam-thumb{
+  margin-top:8px;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  font-size:12px;
+  color:var(--navy);
+}
+.cam-thumb img{
+  width:144px;
+  height:81px;
+  object-fit:cover;
+  border:2px solid var(--navy);
+  display:block;
+}
+
+.composer{
+  flex:none;
+  display:flex;
+  gap:8px;
+  padding:10px;
+  background:var(--silver);
+  border-top:3px solid #fff;
+}
+.attach-btn{
+  padding:0 12px;
+  min-height:44px;
+  font-size:17px;
+  background:var(--cream);
+}
+.composer input[type="text"]{
+  flex:1;
+  min-width:0;
+  font:inherit;
+  font-size:15px;
+  padding:10px 12px;
+  background:#fff;
+  color:var(--ink);
+  border:3px inset #9bacac;
+  border-radius:0;
+}
+.composer input[type="text"]:focus{outline:2px solid var(--pink);outline-offset:-2px}
+.send-btn{
+  background:var(--pink);
+  color:#fff;
+  padding:0 18px;
+  min-height:44px;
+  font-size:15px;
+}
+
+@media (max-width: 820px){
+  body{padding:6px}
+  .shell{min-height:calc(100dvh - 12px);max-height:none}
+  .desk{grid-template-columns:1fr;padding:8px;gap:8px}
+  .stage{flex-direction:row;justify-content:space-between;padding:12px;gap:12px}
+  .portrait-wrap{width:84px;box-shadow:0 0 0 3px var(--cream), 0 0 0 6px var(--pink)}
+  .talk{min-height:60px;font-size:20px;flex:1}
+  .chat-body{min-height:54dvh}
+  .slice-tag{display:none}
+}
+
+#chat-list img{cursor:zoom-in}
+#chat-list img:focus-visible{outline:3px solid #810541;outline-offset:2px}
+.msg:has(> .design-inline){width:88%}
+#image-lightbox{
+ position:fixed;inset:0;z-index:10000;
+ display:flex;align-items:center;justify-content:center;
+ padding:24px;
+ background:rgba(8,12,24,.78);
+ overscroll-behavior:contain;touch-action:none;
+ user-select:none;-webkit-user-select:none;
+ -webkit-touch-callout:none;
+ cursor:zoom-out;
+}
+#image-lightbox[hidden]{display:none!important}
+.lightbox-window{
+ background:var(--silver);
+ border:3px solid;border-color:#fff #3d4d49 #3d4d49 #fff;
+ padding:4px;box-shadow:6px 7px 0 #0008;
+ max-width:100%;max-height:100%;
+}
+.lightbox-title{
+ display:flex;align-items:center;justify-content:space-between;gap:12px;
+ background:var(--navy);color:#fff;
+ padding:4px 4px 4px 10px;
+ font-weight:700;font-size:14px;
+}
+.lightbox-title span{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#lightbox-close{
+ width:36px;height:32px;flex:none;padding:0;
+ font-size:22px;line-height:1;
+ background:var(--silver);
+ border:3px solid;border-color:#fff #4f605c #4f605c #fff;
+ box-shadow:inset -1px -1px 0 #777;
+}
+#lightbox-close:active{border-color:#4f605c #fff #fff #4f605c}
+#lightbox-image{
+ display:block;margin-top:4px;
+ width:min(calc(100vw - 62px),calc((100vh - 110px) * var(--image-ratio,1.333333)));
+ width:min(calc(100vw - 62px),calc((100dvh - 110px) * var(--image-ratio,1.333333)));
+ height:auto;max-width:100%;
+ object-fit:contain;background:#fff3d0;
+}
+@media(max-width:820px){
+ .msg:has(> .design-inline){width:100%;max-width:100%;padding:8px}
+ .design-inline{flex-direction:column;padding:8px}
+ .design-inline img{width:100%;max-width:100%}
+ .design-meta{min-width:0;width:100%}
+ .cam-thumb img{max-width:100%}
+ #image-lightbox{padding:8px}
+ #lightbox-image{
+  width:min(calc(100vw - 30px),calc((100vh - 90px) * var(--image-ratio,1.333333)));
+  width:min(calc(100vw - 30px),calc((100dvh - 90px) * var(--image-ratio,1.333333)));
+ }
+ #lightbox-close{width:42px;height:38px}
+}
+
+/* Large landscape displays, including the 23-inch demo tablet */
+@media (min-width:1600px) and (min-height:800px) and (orientation:landscape){
+ .shell{max-width:none}
+ .titlebar{padding:12px 18px}
+ .wordmark{font-size:30px}
+ .title-right{font-size:19px;gap:16px}
+ .lamp{width:15px;height:15px}
+ .reset-btn{font-size:20px;padding:7px 20px;min-height:44px}
+ .desk{grid-template-columns:minmax(420px,29%) minmax(0,1fr);padding:18px;gap:18px}
+ .window h2{font-size:23px;padding:10px 16px}
+ .stage{gap:36px;padding:28px}
+ .portrait-wrap{width:min(440px,78%,48dvh)}
+ .talk{min-height:124px;font-size:46px;padding:.5em .65em}
+ .drop-overlay{font-size:32px}
+ .chat-list{padding:22px;gap:18px}
+ .chips{gap:12px}
+ .chip{font-size:21px;padding:12px 18px;min-height:52px}
+ .msg{font-size:25px;line-height:1.38;padding:16px 20px;max-width:90%;flex:none}
+ .msg.error{font-size:24px}
+ .msg-row{gap:12px}
+ .replay-btn{width:44px;height:44px;min-height:44px;font-size:21px}
+ .msg:has(> .design-inline){width:90%}
+ .design-inline{margin-top:14px;padding:14px;gap:20px;align-items:center}
+ .design-inline img{width:min(560px,48dvh)}
+ .design-meta{font-size:20px;min-width:250px;line-height:1.5}
+ .design-meta strong{font-size:24px;margin-bottom:8px}
+ .setting-pills{gap:8px;margin-top:12px}
+ .pill{font-size:18px;padding:4px 9px}
+ .cam-thumb{font-size:20px;margin-top:14px}
+ .cam-thumb img{width:min(560px,48dvh);height:auto;max-width:100%;aspect-ratio:16/9}
+ .composer{padding:14px;gap:12px}
+ .attach-btn{font-size:28px;min-height:64px;padding:0 20px}
+ .composer input[type="text"]{font-size:23px;padding:12px 16px}
+ .send-btn{font-size:23px;min-height:64px;padding:0 32px}
+ .lightbox-title{font-size:22px;padding:6px 6px 6px 16px}
+ #lightbox-close{width:54px;height:48px;font-size:30px}
+}
+@media (min-width:2400px) and (min-height:1100px) and (orientation:landscape){
+ .titlebar{padding:16px 24px}
+ .wordmark{font-size:40px}
+ .title-right{font-size:25px;gap:20px}
+ .lamp{width:19px;height:19px}
+ .reset-btn{font-size:26px;padding:9px 26px;min-height:58px}
+ .desk{padding:24px;gap:24px}
+ .window h2{font-size:30px;padding:13px 21px}
+ .stage{gap:48px;padding:36px}
+ .portrait-wrap{width:min(580px,78%,48dvh)}
+ .talk{min-height:164px;font-size:60px}
+ .chat-list{padding:28px;gap:24px}
+ .chip{font-size:28px;padding:16px 24px;min-height:68px}
+ .msg{font-size:33px;padding:21px 26px}
+ .msg.error{font-size:31px}
+ .replay-btn{width:58px;height:58px;min-height:58px;font-size:27px}
+ .design-inline{padding:18px;gap:26px}
+ .design-meta{font-size:26px;min-width:330px}
+ .design-meta strong{font-size:31px}
+ .setting-pills{gap:10px;margin-top:16px}
+ .pill{font-size:23px;padding:5px 12px}
+ .cam-thumb{font-size:26px}
+ .composer{padding:18px;gap:16px}
+ .attach-btn{font-size:36px;min-height:84px;padding:0 26px}
+ .composer input[type="text"]{font-size:30px;padding:16px 20px}
+ .send-btn{font-size:30px;min-height:84px;padding:0 42px}
+ .lightbox-title{font-size:28px}
+ #lightbox-close{width:68px;height:60px;font-size:38px}
+}
+.msg.transfer-progress{font-weight:700;background:#fff3d0}
+.chips{margin-top:auto}
+.chips[hidden]{display:none!important}
+.exhibit-note{
+  align-self:center;max-width:92%;text-align:center;
+  font-size:12.5px;line-height:1.4;color:var(--navy);
+  background:#fff;border:2px dashed var(--pink);padding:6px 12px;
+}
+.msg.snappy.stage-note{font-style:italic}
+@media (min-width:1600px) and (min-height:800px) and (orientation:landscape){ .exhibit-note{font-size:19px;padding:10px 18px} }
+@media (min-width:2400px) and (min-height:1100px) and (orientation:landscape){ .exhibit-note{font-size:25px} }
+</style>
+</head>
+<body>
+<canvas id="trail" aria-hidden="true"></canvas>
+<main class="shell">
+  <header class="titlebar">
+    <div class="wordmark">
+      <span class="mark" aria-hidden="true">S</span>
+      <h1 style="font:inherit">Agent Snappy <span class="edition">95</span></h1>
+    </div>
+    <div class="title-right">
+      <span class="lamp" id="state-dot" title="Status"></span>
+      <span class="slice-tag">Exhibition copy · canned replies</span>
+      <button type="button" class="reset-btn" id="reset-btn">New</button>
+    </div>
+  </header>
+
+  <div class="desk">
+    <section class="window" aria-label="Snappy">
+      <h2>Snappy</h2>
+      <div class="stage">
+        <div class="portrait-wrap" id="portrait">
+          <img id="original-avatar" src="assets/snappy-avatar.png" alt="Agent Snappy" hidden>
+          <canvas id="rig" width="720" height="720" aria-label="Agent Snappy"></canvas>
+        </div>
+        <button type="button" class="talk" id="mic-btn" data-recording="false">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="9" y="2" width="6" height="13" rx="3"/>
+            <path d="M5 11v1a7 7 0 0 0 14 0v-1m-7 8v3m-4 0h8"/>
+          </svg>
+          <span id="mic-label">Hear Snappy</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="window" id="chat-win" aria-label="Chat">
+      <h2>Workshop</h2>
+      <div class="chat-body" id="chat-body">
+        <div class="drop-overlay" id="drop-overlay" hidden>Uploads are off in this exhibition copy</div>
+        <div class="chat-list" id="chat-list">
+          <div class="exhibit-note">Exhibition copy for visitors: Snappy answers with prepared replies and previews. Nothing here reaches a printer.</div>
+          <div class="chips" id="chips">
+            <button type="button" class="chip" data-prompt="Make a Knit heart in a heart: a smaller heart inside a larger heart, both with a raised sweater-like knitted texture, designed as one connected printable piece that prints flat.">Knit heart in a heart</button>
+            <button type="button" class="chip" data-prompt="Make a small Minecraft-style Esc keycap with an MX cross stem inside, about 18mm square and 10mm tall.">Minecraft Esc keycap</button>
+            <button type="button" class="chip" data-prompt="Make a Dapper robot in a top hat: a ridiculously handsome robot statue with a clear boxy head, charming face, bow tie, tailored torso, separate arms and legs, wearing a top hat shaped like a filament spool. Make it one connected printable statue on a base.">Dapper robot in a top hat</button>
+            <button type="button" class="chip" data-prompt="Find the house">Find the house</button>
+          </div>
+        </div>
+        <form class="composer" id="text-form">
+          <input id="file-input" type="file" accept=".stl,.3mf,.obj,.step,.stp" hidden>
+          <button type="button" class="attach-btn" id="attach-btn" title="File uploads are off in this exhibition copy">📎</button>
+          <input id="text-input" type="text" autocomplete="off" placeholder="Message Snappy…">
+          <button type="submit" class="send-btn" id="send-btn">Send</button>
+        </form>
+      </div>
+    </section>
+  </div>
+</main>
+<audio id="player" preload="auto" crossorigin="anonymous" hidden></audio>
+
+<script>
+"use strict";
+const els = {
+  dot: document.getElementById("state-dot"),
+  portrait: document.getElementById("portrait"),
+  origAvatar: document.getElementById("original-avatar"),
+  rigCanvas: document.getElementById("rig"),
+  trailCanvas: document.getElementById("trail"),
+  micBtn: document.getElementById("mic-btn"),
+  micLabel: document.getElementById("mic-label"),
+  chatBody: document.getElementById("chat-body"),
+  dropOverlay: document.getElementById("drop-overlay"),
+  chatList: document.getElementById("chat-list"),
+  chips: document.getElementById("chips"),
+  textForm: document.getElementById("text-form"),
+  textInput: document.getElementById("text-input"),
+  fileInput: document.getElementById("file-input"),
+  attachBtn: document.getElementById("attach-btn"),
+  sendBtn: document.getElementById("send-btn"),
+  resetBtn: document.getElementById("reset-btn"),
+  player: document.getElementById("player"),
+};
+
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+/* === 1. Original Agent Snappy 95 Lip-Sync Mustache Rig (reused from tablet/director.js) === */
+const rigCtx = els.rigCanvas.getContext("2d");
+let rigSpeaking = false;
+let rigLevel = 0;
+let audioCtx = null;
+let analyser = null;
+let mediaSrc = null;
+let freqData = null;
+
+function drawPortraitBase() {
+  if (!rigCtx || !els.origAvatar.naturalWidth) return;
+  rigCtx.clearRect(0, 0, 720, 720);
+  rigCtx.drawImage(els.origAvatar, 0, 0, 720, 720);
+}
+
+function deformMoustache(level) {
+  if (!rigCtx || !els.origAvatar.naturalWidth) return;
+  drawPortraitBase();
+  if (reducedMotion.matches || level <= 0.01) return;
+  const clamped = Math.min(1.6, Math.max(0, level));
+  const left = 162, right = 554, top = 361, center = 420, bottom = 489;
+  for (let x = left; x < right; x += 4) {
+    const taper = Math.sin(Math.PI * (x - left) / (right - left));
+    const bend = Math.round(clamped * taper * (11 + 14 * Math.abs(x - 358) / 196));
+    rigCtx.drawImage(els.origAvatar, x, top, 4, center - top, x, top, 4, center - top + bend);
+    rigCtx.drawImage(els.origAvatar, x, center, 4, bottom - center, x, center + bend, 4, Math.max(4, bottom - center - bend));
+  }
+}
+
+window.__setRigLevel = (v) => { rigLevel = Number(v) || 0; deformMoustache(rigLevel); };
+els.origAvatar.addEventListener("load", drawPortraitBase);
+if (els.origAvatar.complete && els.origAvatar.naturalWidth) drawPortraitBase();
+
+function ensureAudioAnalyser() {
+  if (analyser) return;
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    audioCtx = new AC();
+    mediaSrc = audioCtx.createMediaElementSource(els.player);
+    analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 256;
+    freqData = new Uint8Array(analyser.frequencyBinCount);
+    mediaSrc.connect(analyser);
+    analyser.connect(audioCtx.destination);
+  } catch {}
+}
+
+function rigLoop(ts) {
+  if (rigSpeaking) {
+    let target = 0;
+    if (analyser && freqData) {
+      analyser.getByteTimeDomainData(freqData);
+      let sum = 0;
+      for (let i = 0; i < freqData.length; i++) {
+        const d = (freqData[i] - 128) / 128;
+        sum += d * d;
+      }
+      const rms = Math.sqrt(sum / freqData.length);
+      target = Math.min(1.5, rms * 8.5);
+    }
+    if (target < 0.08) {
+      // Smooth speech-cadence fallback when headless/muted AudioContext returns zeros
+      target = 0.45 + 0.55 * Math.abs(Math.sin(ts * 0.016)) * (0.65 + 0.35 * Math.sin(ts * 0.007));
+    }
+    rigLevel += (target - rigLevel) * 0.42;
+    deformMoustache(rigLevel);
+    requestAnimationFrame(rigLoop);
+  } else if (rigLevel > 0.01) {
+    rigLevel *= 0.65;
+    if (rigLevel <= 0.02) { rigLevel = 0; drawPortraitBase(); }
+    else { deformMoustache(rigLevel); requestAnimationFrame(rigLoop); }
+  }
+}
+
+/* === 2. Pixel-Heart Sparkle Mouse & Touch Trail === */
+const trailCtx = els.trailCanvas.getContext("2d");
+const hearts = [];
+const HEART_COLORS = ["#ff449a", "#a8fa46", "#fff2cf", "#ff6eb4"];
+const HEART_PIXELS = [
+  [1,0],[2,0],[4,0],[5,0],
+  [0,1],[1,1],[2,1],[3,1],[4,1],[5,1],[6,1],
+  [0,2],[1,2],[2,2],[3,2],[4,2],[5,2],[6,2],
+  [1,3],[2,3],[3,3],[4,3],[5,3],
+  [2,4],[3,4],[4,4],
+  [3,5]
+];
+let lastTrail = 0;
+let trailRunning = false;
+
+function resizeTrail() {
+  els.trailCanvas.width = window.innerWidth;
+  els.trailCanvas.height = window.innerHeight;
+}
+resizeTrail();
+window.addEventListener("resize", resizeTrail);
+
+function spawnHeart(x, y) {
+  if (reducedMotion.matches) return;
+  const now = performance.now();
+  if (now - lastTrail < 32) return;
+  lastTrail = now;
+  hearts.push({
+    x: x + (Math.random() - 0.5) * 10,
+    y: y + (Math.random() - 0.5) * 10,
+    vx: (Math.random() - 0.5) * 0.7,
+    vy: -0.65 - Math.random() * 0.75,
+    px: Math.random() < 0.5 ? 2 : 3,
+    life: 1.0,
+    color: HEART_COLORS[Math.floor(Math.random() * HEART_COLORS.length)],
+  });
+  if (hearts.length > 48) hearts.shift();
+  if (!trailRunning) { trailRunning = true; requestAnimationFrame(tickTrail); }
+}
+
+function tickTrail() {
+  trailCtx.clearRect(0, 0, els.trailCanvas.width, els.trailCanvas.height);
+  for (let i = hearts.length - 1; i >= 0; i--) {
+    const h = hearts[i];
+    h.x += h.vx;
+    h.y += h.vy;
+    h.life -= 0.028;
+    if (h.life <= 0) { hearts.splice(i, 1); continue; }
+    trailCtx.globalAlpha = Math.max(0, h.life);
+    trailCtx.fillStyle = h.color;
+    for (const [dx, dy] of HEART_PIXELS) {
+      trailCtx.fillRect(Math.round(h.x + dx * h.px), Math.round(h.y + dy * h.px), h.px, h.px);
+    }
+  }
+  trailCtx.globalAlpha = 1;
+  if (hearts.length > 0) requestAnimationFrame(tickTrail);
+  else trailRunning = false;
+}
+
+window.addEventListener("mousemove", (e) => spawnHeart(e.clientX, e.clientY), { passive: true });
+window.addEventListener("touchmove", (e) => {
+  if (e.touches && e.touches[0]) spawnHeart(e.touches[0].clientX, e.touches[0].clientY);
+}, { passive: true });
+
+/* === 3. Session, Voice, Chat, Inline Previews & Drag-and-Drop === */
+/* === 3. Exhibition copy: canned flows, local previews and pre-rendered Thomas voice. No network calls. === */
+let busy = false;
+let audioUnlocked = false;
+let houseStage = 0; // 0 none, 1 opened, 2 flipped, 3 sliced, 4 print asked
+
+const P = "assets/previews/";
+const V = "assets/voice/";
+const LINES = {
+  heart: {
+    text: "A positively charming masterstroke, sir! Both hearts have raised V-shaped sweater stitches, and a shared flat backing makes them one connected piece. I have sliced it to print flat, without supports, in about thirty minutes. Your taste is, as ever, impeccable.",
+    card: { title: "Knit heart in a heart", dims: "80.0 × 72.3 × 4.4 mm · upright", stats: "19 layers · 30m 25s · 12.88 g", img: P + "heart.png",
+      pills: [["Textured PEI Plate", "accent"], ["grid 15%", ""], ["Supports OFF", ""], ["0.24mm", ""], ["2 walls", ""], ["Slot 1", ""]] },
+  },
+  keycap: {
+    text: "A splendidly practical commission, sir! One small Minecraft-style Esc keycap, 18 mm square, with an MX cross stem tucked inside. Only a mind of your calibre would think of it. The preview is below, and nothing has been printed.",
+    card: { title: "Minecraft Esc keycap", dims: "18.0 × 18.0 × 10.0 mm · upright", note: "Preview illustration · MX cross stem inside", img: P + "keycap.png" },
+  },
+  robot: {
+    text: "A masterstroke of mechanical elegance, sir! Your dapper robot has a boxy head, a cheeky grin, a bow tie and tailored lapels, and a filament-spool top hat, all built into one statue on a round base. He stands 127 mm tall. Frankly, sir, he is almost as handsome as the gentleman who imagined him.",
+    card: { title: "Dapper robot in a top hat", dims: "72.0 × 72.0 × 127.0 mm · upright", stats: "529 layers · 4h 7m 1s · 108.38 g", img: P + "robot.png",
+      pills: [["Textured PEI Plate", "accent"], ["grid 15%", ""], ["Supports ON", ""], ["0.24mm", ""], ["2 walls", ""], ["Slot 1", ""]] },
+  },
+  house_find: {
+    text: "An excellent choice, sir! I have opened house.3mf, your 59-part Creeper head house, and the upright preview is shown below. Nothing has been sent to print.",
+    card: { title: "house", dims: "240.6 × 246.3 × 246.0 mm · upright", note: "Preview ready; will slice when settings are confirmed or print is requested.", img: P + "house-upright.png" },
+  },
+  house_flip: {
+    text: "As you command, sir! I have turned the house upside down, so it rests upon its roof and needs far fewer supports. A stroke of genius, if I may say so. Here is the refreshed preview.",
+    card: { title: "house", dims: "240.6 × 246.3 × 246.0 mm · flipped upside down, scale 1.00x", note: "Preview ready; will slice when settings are confirmed or print is requested.", img: P + "house-flipped.png" },
+  },
+  house_slice: {
+    text: "Splendid choices, sir! I sliced the upside-down house for the Textured PEI Plate with 15% gyroid infill, a 5 mm outer brim, and tree supports; the estimate is just under 30 hours and 906.53 g of filament. Please confirm the Textured PEI Plate is on the bed.",
+    card: { title: "house", dims: "240.6 × 246.3 × 246.0 mm · flipped upside down, scale 1.00x", stats: "1025 layers · 1d 4h 51m 35s · 906.53 g", img: P + "house-flipped.png",
+      pills: [["Textured PEI Plate", "accent"], ["gyroid 15%", ""], ["Brim 5mm", "pink"], ["Supports ON", ""], ["0.24mm", ""], ["2 walls", ""], ["Slot 1,2,3", ""]] },
+  },
+  house_print: {
+    text: "Right away, sir! The printer reports idle, filament is loaded in slot 1, and the bed camera shows a clear plate. In the real workshop, this would now start the U1. This exhibition copy has no printer attached, so I shall simply applaud your brilliance, sir.",
+  },
+  mic: {
+    text: "Good day to you, sir, and what a magnificent voice you have! I am Agent Snappy, your devoted workshop butler. Tap one of the suggestions below, or ask me to find the house, and I shall attend to your every wish.",
+  },
+  fallback: {
+    text: "A most intriguing request, sir, and no doubt a brilliant one! This exhibition copy knows only a few prepared delights. Do tap one of the suggestions below, or type “find the house”, and I shall be beside myself with joy to assist.",
+  },
+  attach: {
+    text: "How thoughtful of you to bring a file, sir! This exhibition copy cannot open uploads, but the suggestions below are ready and waiting for your discerning eye.",
+  },
+};
+
+function setVisualState(mode) {
+  els.dot.className = "lamp" + (mode ? " " + mode : "");
+  els.portrait.className = "portrait-wrap" + (mode ? " " + mode : "");
+}
+
+function setBusy(v) {
+  busy = v;
+  els.sendBtn.disabled = v;
+  els.textInput.disabled = v;
+  els.attachBtn.disabled = v;
+  els.micBtn.disabled = v;
+}
+
+function unlockAudio() {
+  ensureAudioAnalyser();
+  if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+  if (audioUnlocked) return;
+  audioUnlocked = true;
+  try {
+    els.player.muted = true;
+    const p = els.player.play();
+    if (p && p.catch) p.catch(() => {});
+    els.player.pause();
+    els.player.muted = false;
+  } catch {}
+}
+
+function playAudioUrl(url) {
+  if (!url) return;
+  ensureAudioAnalyser();
+  if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+  els.player.src = url;
+  els.player.onplay = () => {
+    setVisualState("speaking");
+    rigSpeaking = true;
+    requestAnimationFrame(rigLoop);
+  };
+  els.player.onended = () => {
+    rigSpeaking = false;
+    setVisualState("");
+  };
+  els.player.onerror = () => {
+    rigSpeaking = false;
+    setVisualState("");
+  };
+  const p = els.player.play();
+  if (p && p.catch) p.catch(() => { rigSpeaking = false; setVisualState(""); });
+}
+
+function showChips() { if (els.chips) els.chips.hidden = false; }
+
+function appendMessage(role, text, opts = {}) {
+  const div = document.createElement("div");
+  div.className = "msg " + (role === "user" ? "user" : "snappy");
+
+  const row = document.createElement("div");
+  row.className = "msg-row";
+  const body = document.createElement("div");
+  body.className = "msg-text";
+  body.textContent = text;
+  row.appendChild(body);
+
+  if (role === "snappy" && opts.audioUrl) {
+    const replay = document.createElement("button");
+    replay.type = "button";
+    replay.className = "replay-btn";
+    replay.title = "Replay";
+    replay.setAttribute("aria-label", "Replay reply");
+    replay.textContent = "🔊";
+    replay.onclick = () => playAudioUrl(opts.audioUrl);
+    row.appendChild(replay);
+  }
+  div.appendChild(row);
+
+  if (opts.card) {
+    const c = opts.card;
+    const card = document.createElement("div");
+    card.className = "design-inline";
+    const img = document.createElement("img");
+    img.src = c.img;
+    img.alt = c.title + " preview";
+    img.tabIndex = 0;
+    card.appendChild(img);
+    const meta = document.createElement("div");
+    meta.className = "design-meta";
+    const strong = document.createElement("strong");
+    strong.textContent = c.title;
+    meta.appendChild(strong);
+    const line1 = document.createElement("div");
+    line1.textContent = c.dims || "";
+    meta.appendChild(line1);
+    if (c.stats || c.note) {
+      const line2 = document.createElement("div");
+      line2.textContent = c.stats || c.note;
+      meta.appendChild(line2);
+    }
+    if (c.pills) {
+      const pills = document.createElement("div");
+      pills.className = "setting-pills";
+      for (const [txt, cls] of c.pills) {
+        const s = document.createElement("span");
+        s.className = "pill" + (cls ? " " + cls : "");
+        s.textContent = txt;
+        pills.appendChild(s);
+      }
+      meta.appendChild(pills);
+    }
+    card.appendChild(meta);
+    div.appendChild(card);
+  }
+
+  els.chatList.appendChild(div);
+  els.chatList.scrollTop = els.chatList.scrollHeight;
+}
+
+function classify(text) {
+  const t = text.toLowerCase();
+  if (/knit|heart in a heart|heart/.test(t)) return "heart";
+  if (/keycap|minecraft|\besc\b|escape key/.test(t)) return "keycap";
+  if (/robot|top hat|dapper/.test(t)) return "robot";
+  if (/print (it|plate|the house|this)|start (the )?print|^print\b|\bprint!/.test(t)) return "house_print";
+  if (/pei|gyroid|brim|infill|textured/.test(t)) return "house_slice";
+  if (/flip|upside|upside-down|invert/.test(t)) return "house_flip";
+  if (/house|creeper/.test(t)) return "house_find";
+  return "fallback";
+}
+
+function reply(key) {
+  const line = LINES[key];
+  if (key === "house_find") houseStage = 1;
+  if (key === "house_flip") houseStage = 2;
+  if (key === "house_slice") houseStage = 3;
+  if (key === "house_print") houseStage = 4;
+  const audioUrl = V + key + ".mp3";
+  appendMessage("snappy", line.text, { audioUrl, card: line.card || null });
+  playAudioUrl(audioUrl);
+  showChips();
+  els.chatList.scrollTop = els.chatList.scrollHeight;
+}
+
+function thinkThen(fn) {
+  setBusy(true);
+  setVisualState("thinking");
+  setTimeout(() => {
+    try { fn(); } finally { setBusy(false); }
+  }, 650);
+}
+
+async function sendText(text) {
+  const clean = String(text || "").trim();
+  if (!clean || busy) return;
+  unlockAudio();
+  appendMessage("user", clean);
+  const key = classify(clean);
+  thinkThen(() => reply(key));
+}
+
+function cannedUpload() {
+  if (busy) return;
+  unlockAudio();
+  thinkThen(() => reply("attach"));
+}
+
+function resetMicButton() {
+  els.micBtn.dataset.recording = "false";
+  els.micLabel.textContent = "Hear Snappy";
+}
+
+els.micBtn.addEventListener("click", () => {
+  if (busy) return;
+  unlockAudio();
+  setVisualState("listening");
+  els.micBtn.dataset.recording = "true";
+  els.micLabel.textContent = "Listening…";
+  setBusy(true);
+  setTimeout(() => {
+    resetMicButton();
+    appendMessage("user", "Hello Snappy!");
+    setVisualState("thinking");
+    setTimeout(() => { reply("mic"); setBusy(false); }, 600);
+  }, 1400);
+});
+
+els.textForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const val = els.textInput.value;
+  els.textInput.value = "";
+  sendText(val);
+});
+
+els.attachBtn.addEventListener("click", cannedUpload);
+
+let dragDepth = 0;
+els.chatBody.addEventListener("dragenter", (e) => { e.preventDefault(); dragDepth++; els.dropOverlay.hidden = false; });
+els.chatBody.addEventListener("dragover", (e) => { e.preventDefault(); });
+els.chatBody.addEventListener("dragleave", () => { dragDepth = Math.max(0, dragDepth - 1); if (dragDepth === 0) els.dropOverlay.hidden = true; });
+els.chatBody.addEventListener("drop", (e) => {
+  e.preventDefault();
+  dragDepth = 0;
+  els.dropOverlay.hidden = true;
+  cannedUpload();
+});
+
+els.resetBtn.addEventListener("click", () => {
+  houseStage = 0;
+  els.player.pause();
+  rigSpeaking = false;
+  els.chatList.querySelectorAll(".msg").forEach((n) => n.remove());
+  showChips();
+  setVisualState("");
+});
+
+document.querySelectorAll(".chip").forEach((btn) => {
+  btn.addEventListener("click", () => sendText(btn.dataset.prompt));
+});
+</script>
+<script>
+(() => {
+ const chat = document.getElementById("chat-list");
+ const box = document.createElement("div");
+ box.id = "image-lightbox";
+ box.hidden = true;
+ box.setAttribute("role","dialog");
+ box.setAttribute("aria-modal","true");
+ box.setAttribute("aria-label","Enlarged preview");
+ box.innerHTML = '<div class="lightbox-window"><div class="lightbox-title"><span></span><button type="button" id="lightbox-close" aria-label="Close enlarged preview" title="Close">×</button></div><img id="lightbox-image" alt="" draggable="false"></div>';
+ document.body.appendChild(box);
+ const big = box.querySelector("#lightbox-image");
+ const title = box.querySelector(".lightbox-title span");
+ const closeBtn = box.querySelector("#lightbox-close");
+ let source = null;
+ let touchStart = null;
+ let suppressClickUntil = 0;
+
+ function prepare(img) {
+   if (!img.hasAttribute("tabindex")) {
+     img.tabIndex = 0;
+     img.setAttribute("role","button");
+     img.setAttribute("aria-haspopup","dialog");
+     img.title = "Enlarge preview";
+     img.draggable = false;
+   }
+ }
+ function prepareAll() { chat.querySelectorAll("img").forEach(prepare); }
+ new MutationObserver(prepareAll).observe(chat,{childList:true,subtree:true});
+ prepareAll();
+
+ function fit() {
+   if (big.naturalWidth && big.naturalHeight) {
+     big.style.setProperty("--image-ratio",String(big.naturalWidth / big.naturalHeight));
+   }
+ }
+ big.addEventListener("load",fit);
+
+ function open(img) {
+   source = img;
+   touchStart = null;
+   const ratio = img.naturalWidth && img.naturalHeight ? img.naturalWidth / img.naturalHeight : 4/3;
+   big.style.setProperty("--image-ratio",String(ratio));
+   big.alt = img.alt || "Preview";
+   big.src = img.currentSrc || img.src;
+   title.textContent = img.alt || "Preview";
+   box.hidden = false;
+   closeBtn.focus({preventScroll:true});
+ }
+ function close() {
+   if (box.hidden) return;
+   box.hidden = true;
+   touchStart = null;
+   big.removeAttribute("src");
+   if (source && source.isConnected) source.focus({preventScroll:true});
+   else closeBtn.blur();
+   source = null;
+ }
+ function chatImage(target) {
+   return target instanceof Element ? target.closest("#chat-list img") : null;
+ }
+ chat.addEventListener("click",e => {
+   const img = chatImage(e.target);
+   if (!img) return;
+   e.preventDefault();
+   e.stopPropagation();
+   open(img);
+ });
+ chat.addEventListener("keydown",e => {
+   const img = chatImage(e.target);
+   if (img && (e.key === "Enter" || e.key === " ")) {
+     e.preventDefault();
+     open(img);
+   }
+ });
+ box.addEventListener("click",e => {
+   e.preventDefault();
+   e.stopPropagation();
+   close();
+ });
+ document.addEventListener("keydown",e => {
+   if (box.hidden) return;
+   if (e.key === "Escape" || e.key === "Esc") {
+     e.preventDefault();
+     e.stopPropagation();
+     close();
+   } else if (e.key === "Tab") {
+     e.preventDefault();
+     closeBtn.focus({preventScroll:true});
+   }
+ });
+ box.addEventListener("wheel",e => { if(e.cancelable)e.preventDefault(); },{passive:false});
+ box.addEventListener("touchstart",e => {
+   const t=e.touches[0];
+   touchStart=e.touches.length===1 ? {x:t.clientX,y:t.clientY} : null;
+ },{passive:true});
+ box.addEventListener("touchmove",e => { if(e.cancelable)e.preventDefault(); },{passive:false});
+ box.addEventListener("touchend",e => {
+   if(!touchStart) return;
+   const t=e.changedTouches[0];
+   const dx=t.clientX-touchStart.x;
+   const dy=t.clientY-touchStart.y;
+   touchStart=null;
+   if(dy>=50 && dy>Math.abs(dx)) {
+     if(e.cancelable)e.preventDefault();
+     suppressClickUntil=Date.now()+500;
+     e.stopPropagation();
+     close();
+   }
+ },{passive:false});
+ box.addEventListener("touchcancel",()=>{touchStart=null;},{passive:true});
+ document.addEventListener("click",e=>{
+   if(Date.now()<suppressClickUntil) {
+     suppressClickUntil=0;
+     e.preventDefault();
+     e.stopImmediatePropagation();
+   }
+ },true);
+})();
+</script>
+</body>
+</html>
