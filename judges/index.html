@@ -393,6 +393,8 @@ button:not(:disabled):hover{filter:brightness(1.05)}
  -webkit-touch-callout:none;
  cursor:zoom-out;
 }
+.model-view{display:block;width:100%;max-width:520px;aspect-ratio:4/3;height:auto;border:2px solid #fff;box-shadow:0 2px 0 #4f605c;background:radial-gradient(circle at 50% 35%,#fff 0%,#f1ede4 70%);cursor:grab;touch-action:none}
+.model-view:active{cursor:grabbing}
 #image-lightbox[hidden]{display:none!important}
 .lightbox-window{
  background:var(--silver);
@@ -775,15 +777,15 @@ const LINES = {
   },
   house_find: {
     text: "An excellent choice, sir! I have opened house.3mf, your 59-part Creeper head house, and the upright preview is shown below. Nothing has been sent to print.",
-    card: { title: "house", dims: "240.6 × 246.3 × 246.0 mm · upright", note: "Preview ready; will slice when settings are confirmed or print is requested.", img: P + "house-upright.png" },
+    card: { title: "house", dims: "240.6 × 246.3 × 246.0 mm · upright", note: "Preview ready; will slice when settings are confirmed or print is requested.", img: P + "house-upright.png", model: "assets/house.json", flipped: false },
   },
   house_flip: {
     text: "As you command, sir! I have turned the house upside down, so it rests upon its roof and needs far fewer supports. A stroke of genius, if I may say so. Here is the refreshed preview.",
-    card: { title: "house", dims: "240.6 × 246.3 × 246.0 mm · flipped upside down, scale 1.00x", note: "Preview ready; will slice when settings are confirmed or print is requested.", img: P + "house-flipped.png" },
+    card: { title: "house", dims: "240.6 × 246.3 × 246.0 mm · flipped upside down, scale 1.00x", note: "Preview ready; will slice when settings are confirmed or print is requested.", img: P + "house-flipped.png", model: "assets/house.json", flipped: true, animateFlip: true },
   },
   house_slice: {
     text: "Splendid choices, sir! I sliced the upside-down house for the Textured PEI Plate with 15% gyroid infill, a 5 mm outer brim, and tree supports; the estimate is just under 30 hours and 906.53 g of filament. Please confirm the Textured PEI Plate is on the bed.",
-    card: { title: "house", dims: "240.6 × 246.3 × 246.0 mm · flipped upside down, scale 1.00x", stats: "1025 layers · 1d 4h 51m 35s · 906.53 g", img: P + "house-flipped.png",
+    card: { title: "house", dims: "240.6 × 246.3 × 246.0 mm · flipped upside down, scale 1.00x", stats: "1025 layers · 1d 4h 51m 35s · 906.53 g", img: P + "house-flipped.png", model: "assets/house.json", flipped: true,
       pills: [["Textured PEI Plate", "accent"], ["gyroid 15%", ""], ["Brim 5mm", "pink"], ["Supports ON", ""], ["0.24mm", ""], ["2 walls", ""], ["Slot 1,2,3", ""]] },
   },
   house_print: {
@@ -849,6 +851,26 @@ function playAudioUrl(url) {
   if (p && p.catch) p.catch(() => { rigSpeaking = false; setVisualState(""); });
 }
 
+function mountViewer(canvas, img, c) {
+  let settled = false;
+  const fallback = () => {
+    if (settled) return;
+    settled = true;
+    canvas.replaceWith(img);
+  };
+  const start = () => {
+    if (settled) return;
+    if (!window.__snappy3D) { fallback(); return; }
+    window.__snappy3D.mount(canvas, c.model, { flipped: c.flipped, animateFlip: !!c.animateFlip })
+      .then(() => { settled = true; })
+      .catch(fallback);
+  };
+  if (window.__snappy3D) start();
+  else window.addEventListener("snappy3d-ready", start, { once: true });
+  // If the module never arrives, show the still preview instead of an empty box.
+  setTimeout(fallback, 6000);
+}
+
 function showChips() { if (els.chips) els.chips.hidden = false; }
 
 function appendMessage(role, text, opts = {}) {
@@ -882,7 +904,16 @@ function appendMessage(role, text, opts = {}) {
     img.src = c.img;
     img.alt = c.title + " preview";
     img.tabIndex = 0;
-    card.appendChild(img);
+    if (c.model) {
+      const canvas = document.createElement("canvas");
+      canvas.className = "model-view";
+      canvas.setAttribute("role", "img");
+      canvas.setAttribute("aria-label", c.title + " interactive 3D model, drag to rotate");
+      card.appendChild(canvas);
+      mountViewer(canvas, img, c);
+    } else {
+      card.appendChild(img);
+    }
     const meta = document.createElement("div");
     meta.className = "design-meta";
     const strong = document.createElement("strong");
@@ -1136,5 +1167,6 @@ document.querySelectorAll(".chip").forEach((btn) => {
  },true);
 })();
 </script>
+<script type="module" src="viewer3d.js"></script>
 </body>
 </html>
