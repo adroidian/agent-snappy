@@ -515,7 +515,25 @@ button:not(:disabled):hover{filter:brightness(1.05)}
 .msg.snappy.stage-note{font-style:italic}
 @media (min-width:1600px) and (min-height:800px) and (orientation:landscape){ .exhibit-note{font-size:19px;padding:10px 18px} }
 @media (min-width:2400px) and (min-height:1100px) and (orientation:landscape){ .exhibit-note{font-size:25px} }
+#viewer3d{position:relative;background:#fff3d0;border:2px solid var(--navy);overflow:hidden;touch-action:none;
+ width:min(calc(100vw - 62px),calc((100dvh - 110px) * 1.05));height:min(calc(100dvh - 120px),calc((100vw - 62px) * 0.95));}
+#viewer3d[hidden]{display:none!important}
+#viewer3d canvas{display:block}
+.viewer-status{position:absolute;left:10px;bottom:10px;background:#fff2cfe6;border:2px solid var(--navy);padding:4px 9px;font-size:13px;font-weight:700;color:var(--navy);pointer-events:none}
+.viewer-status[hidden]{display:none!important}
+.viewer-hint{position:absolute;right:10px;bottom:10px;background:#102644cc;color:#fff;padding:4px 9px;font-size:12px;pointer-events:none;opacity:1;transition:opacity .45s ease}
+.viewer-hint.faded{opacity:0}
+@media (orientation: portrait){
+ #image-lightbox{padding:clamp(8px,1.5vw,24px)}
+ #viewer3d{width:calc(100vw - clamp(28px,4vw,64px));height:min(calc(100dvh - clamp(110px,9vw,170px)),calc((100vw - clamp(28px,4vw,64px)) * 1.35))}
+ .viewer-status,.viewer-hint{font-size:clamp(12px,1.5vw,22px)}
+}
+.design-inline img[data-model]{cursor:zoom-in}
+.plate-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.plate-actions button{font-size:13px;padding:5px 10px;min-height:32px}
 </style>
+<script type="importmap">{"imports":{"three":"./assets/vendor/three/three.module.js"}}</script>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 </head>
 <body>
 <canvas id="trail" aria-hidden="true"></canvas>
@@ -763,29 +781,29 @@ const V = "assets/voice/";
 const LINES = {
   heart: {
     text: "A positively charming masterstroke, sir! Both hearts have raised V-shaped sweater stitches, and a shared flat backing makes them one connected piece. I have sliced it to print flat, without supports, in about thirty minutes. Your taste is, as ever, impeccable.",
-    card: { title: "Knit heart in a heart", dims: "80.0 × 72.3 × 4.4 mm · upright", stats: "19 layers · 30m 25s · 12.88 g", img: P + "heart.png",
+    card: { title: "Knit heart in a heart", dims: "80.0 × 72.3 × 4.4 mm · upright", stats: "19 layers · 30m 25s · 12.88 g", img: P + "heart.png?v=20270101-3d", model: "assets/models/heart.glb", modelId: "heart",
       pills: [["Textured PEI Plate", "accent"], ["grid 15%", ""], ["Supports OFF", ""], ["0.24mm", ""], ["2 walls", ""], ["Slot 1", ""]] },
   },
   keycap: {
     text: "A splendidly practical commission, sir! One small Minecraft-style Esc keycap, 18 mm square, with an MX cross stem tucked inside. Only a mind of your calibre would think of it. The preview is below, and nothing has been printed.",
-    card: { title: "Minecraft Esc keycap", dims: "18.0 × 18.0 × 10.0 mm · upright", note: "Preview illustration · MX cross stem inside", img: P + "keycap.png" },
+    card: { title: "Minecraft Esc keycap", dims: "18.0 × 18.0 × 10.0 mm · upright", note: "Preview illustration · MX cross stem inside", img: P + "keycap.png?v=20270101-3d", model: "assets/models/keycap.glb", modelId: "keycap" },
   },
   robot: {
     text: "A masterstroke of mechanical elegance, sir! Your dapper robot has a boxy head, a cheeky grin, a bow tie and tailored lapels, and a filament-spool top hat, all built into one statue on a round base. He stands 127 mm tall. Frankly, sir, he is almost as handsome as the gentleman who imagined him.",
-    card: { title: "Dapper robot in a top hat", dims: "72.0 × 72.0 × 127.0 mm · upright", stats: "529 layers · 4h 7m 1s · 108.38 g", img: P + "robot.png",
+    card: { title: "Dapper robot in a top hat", dims: "72.0 × 72.0 × 127.0 mm · upright", stats: "529 layers · 4h 7m 1s · 108.38 g", img: P + "robot.png?v=20270101-3d", model: "assets/models/robot.glb", modelId: "robot",
       pills: [["Textured PEI Plate", "accent"], ["grid 15%", ""], ["Supports ON", ""], ["0.24mm", ""], ["2 walls", ""], ["Slot 1", ""]] },
   },
   house_find: {
     text: "An excellent choice, sir! I have opened house.3mf, your 59-part Creeper head house, and the upright preview is shown below. Nothing has been sent to print.",
-    card: { title: "house", dims: "240.6 × 246.3 × 246.0 mm · upright", note: "Preview ready; will slice when settings are confirmed or print is requested.", img: P + "house-upright.png", model: "assets/house.json", flipped: false },
+    card: { title: "house", dims: "240.6 × 246.3 × 246.0 mm · upright", note: "Preview ready; will slice when settings are confirmed or print is requested.", img: P + "house-upright.png?v=20270101-3d", model: "assets/models/house-upright.glb", modelId: "house-upright" },
   },
   house_flip: {
     text: "As you command, sir! I have turned the house upside down, so it rests upon its roof and needs far fewer supports. A stroke of genius, if I may say so. Here is the refreshed preview.",
-    card: { title: "house", dims: "240.6 × 246.3 × 246.0 mm · flipped upside down, scale 1.00x", note: "Preview ready; will slice when settings are confirmed or print is requested.", img: P + "house-flipped.png", model: "assets/house.json", flipped: true, animateFlip: true },
+    card: { title: "house", dims: "240.6 × 246.3 × 246.0 mm · flipped upside down, scale 1.00x", note: "Preview ready; will slice when settings are confirmed or print is requested.", img: P + "house-flipped.png?v=20270101-3d", model: "assets/models/house-flipped.glb", modelId: "house-flipped" },
   },
   house_slice: {
     text: "Splendid choices, sir! I sliced the upside-down house for the Textured PEI Plate with 15% gyroid infill, a 5 mm outer brim, and tree supports; the estimate is just under 30 hours and 906.53 g of filament. Please confirm the Textured PEI Plate is on the bed.",
-    card: { title: "house", dims: "240.6 × 246.3 × 246.0 mm · flipped upside down, scale 1.00x", stats: "1025 layers · 1d 4h 51m 35s · 906.53 g", img: P + "house-flipped.png", model: "assets/house.json", flipped: true,
+    card: { title: "house", dims: "240.6 × 246.3 × 246.0 mm · flipped upside down, scale 1.00x", stats: "1025 layers · 1d 4h 51m 35s · 906.53 g", img: P + "house-flipped.png?v=20270101-3d", model: "assets/models/house-flipped.glb", modelId: "house-flipped",
       pills: [["Textured PEI Plate", "accent"], ["gyroid 15%", ""], ["Brim 5mm", "pink"], ["Supports ON", ""], ["0.24mm", ""], ["2 walls", ""], ["Slot 1,2,3", ""]] },
   },
   house_print: {
@@ -851,25 +869,12 @@ function playAudioUrl(url) {
   if (p && p.catch) p.catch(() => { rigSpeaking = false; setVisualState(""); });
 }
 
-function mountViewer(canvas, img, c) {
-  let settled = false;
-  const fallback = () => {
-    if (settled) return;
-    settled = true;
-    canvas.replaceWith(img);
-  };
-  const start = () => {
-    if (settled) return;
-    if (!window.__snappy3D) { fallback(); return; }
-    window.__snappy3D.mount(canvas, c.model, { flipped: c.flipped, animateFlip: !!c.animateFlip })
-      .then(() => { settled = true; })
-      .catch(fallback);
-  };
-  if (window.__snappy3D) start();
-  else window.addEventListener("snappy3d-ready", start, { once: true });
-  // If the module never arrives, show the still preview instead of an empty box.
-  setTimeout(fallback, 6000);
-}
+const HOUSE_PLATES = [
+  { title: "house (Plate 1: Body)", dims: "240.6 × 246.3 × 240.0 mm · flipped upside down", note: "Prime tower centered on the plate · tap to view in 3D",
+    img: P + "house-plate1.png?v=20270101-3d", model: "assets/models/house-plate1.glb", modelId: "house-plate1" },
+  { title: "house (Plate 2: Roof)", dims: "240.0 × 240.0 × 18.0 mm · upright", note: "Tap to view in 3D",
+    img: P + "house-plate2.png?v=20270101-3d", model: "assets/models/house-plate2.glb", modelId: "house-plate2" },
+];
 
 function showChips() { if (els.chips) els.chips.hidden = false; }
 
@@ -905,15 +910,14 @@ function appendMessage(role, text, opts = {}) {
     img.alt = c.title + " preview";
     img.tabIndex = 0;
     if (c.model) {
-      const canvas = document.createElement("canvas");
-      canvas.className = "model-view";
-      canvas.setAttribute("role", "img");
-      canvas.setAttribute("aria-label", c.title + " interactive 3D model, drag to rotate");
-      card.appendChild(canvas);
-      mountViewer(canvas, img, c);
-    } else {
-      card.appendChild(img);
+      img.dataset.model = c.model;
+      img.dataset.modelId = c.modelId;
+      img.setAttribute("role", "button");
+      img.setAttribute("aria-haspopup", "dialog");
+      img.title = "Open 3D view";
+      img.draggable = false;
     }
+    card.appendChild(img);
     const meta = document.createElement("div");
     meta.className = "design-meta";
     const strong = document.createElement("strong");
@@ -939,6 +943,19 @@ function appendMessage(role, text, opts = {}) {
       meta.appendChild(pills);
     }
     card.appendChild(meta);
+    if (c.modelId === "house-upright" || c.modelId === "house-flipped") {
+      const actions = document.createElement("div");
+      actions.className = "plate-actions";
+      actions.style.width = "100%";
+      HOUSE_PLATES.forEach((plate, i) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = i === 0 ? "View Plate 1: Body" : "View Plate 2: Roof";
+        btn.addEventListener("click", () => appendMessage("snappy", i === 0 ? "Plate 1: the flipped body, with the prime tower in the center." : "Plate 2: the roof.", { card: plate }));
+        actions.appendChild(btn);
+      });
+      card.appendChild(actions);
+    }
     div.appendChild(card);
   }
 
@@ -952,6 +969,8 @@ function classify(text) {
   if (/keycap|minecraft|\besc\b|escape key/.test(t)) return "keycap";
   if (/robot|top hat|dapper/.test(t)) return "robot";
   if (/print (it|plate|the house|this)|start (the )?print|^print\b|\bprint!/.test(t)) return "house_print";
+  if (/\bplate\s*(1|one)\b|\b(prime|purge)\s*tower\b/.test(t)) return "house_plate1";
+  if (/\bplate\s*(2|two)\b/.test(t)) return "house_plate2";
   if (/pei|gyroid|brim|infill|textured/.test(t)) return "house_slice";
   if (/flip|upside|upside-down|invert/.test(t)) return "house_flip";
   if (/house|creeper/.test(t)) return "house_find";
@@ -959,6 +978,12 @@ function classify(text) {
 }
 
 function reply(key) {
+  if (key === "house_plate1" || key === "house_plate2") {
+    const i = key === "house_plate1" ? 0 : 1;
+    appendMessage("snappy", i === 0 ? "Plate 1: the flipped body, with the prime tower in the center." : "Plate 2: the roof.", { card: HOUSE_PLATES[i] });
+    showChips();
+    return;
+  }
   const line = LINES[key];
   if (key === "house_find") houseStage = 1;
   if (key === "house_flip") houseStage = 2;
@@ -979,12 +1004,12 @@ function thinkThen(fn) {
   }, 650);
 }
 
-async function sendText(text) {
+async function sendText(text, selectedKey) {
   const clean = String(text || "").trim();
   if (!clean || busy) return;
   unlockAudio();
   appendMessage("user", clean);
-  const key = classify(clean);
+  const key = selectedKey || classify(clean);
   thinkThen(() => reply(key));
 }
 
@@ -1043,8 +1068,9 @@ els.resetBtn.addEventListener("click", () => {
   setVisualState("");
 });
 
-document.querySelectorAll(".chip").forEach((btn) => {
-  btn.addEventListener("click", () => sendText(btn.dataset.prompt));
+const CHIP_FLOWS = ["heart", "keycap", "robot", "house_find"];
+document.querySelectorAll(".chip").forEach((btn, i) => {
+  btn.addEventListener("click", () => sendText(btn.dataset.prompt, CHIP_FLOWS[i]));
 });
 </script>
 <script>
@@ -1056,7 +1082,7 @@ document.querySelectorAll(".chip").forEach((btn) => {
  box.setAttribute("role","dialog");
  box.setAttribute("aria-modal","true");
  box.setAttribute("aria-label","Enlarged preview");
- box.innerHTML = '<div class="lightbox-window"><div class="lightbox-title"><span></span><button type="button" id="lightbox-close" aria-label="Close enlarged preview" title="Close">×</button></div><img id="lightbox-image" alt="" draggable="false"></div>';
+ box.innerHTML = '<div class="lightbox-window"><div class="lightbox-title"><span></span><button type="button" id="lightbox-close" aria-label="Close enlarged preview" title="Close">×</button></div><img id="lightbox-image" alt="" draggable="false"><div id="viewer3d" hidden><div class="viewer-status">Loading 3D view…</div><div class="viewer-hint">Drag to rotate · Pinch to zoom · Two fingers to pan</div></div></div>';
  document.body.appendChild(box);
  const big = box.querySelector("#lightbox-image");
  const title = box.querySelector(".lightbox-title span");
@@ -1085,21 +1111,95 @@ document.querySelectorAll(".chip").forEach((btn) => {
  }
  big.addEventListener("load",fit);
 
+ const viewerBox = box.querySelector("#viewer3d");
+ const viewerStatus = box.querySelector(".viewer-status");
+
+ let viewer = null;
+ let viewerLoading = null;
+ let viewerToken = 0;
+ let viewerActive = false;
+
+ function setStatus(text) {
+   viewerStatus.textContent = text || "";
+   viewerStatus.hidden = !text;
+ }
+ function showImageOnly() {
+   viewerActive = false;
+   viewerBox.hidden = true;
+   big.hidden = false;
+ }
+ const viewerHint = box.querySelector(".viewer-hint");
+ let hintTimer = null;
+ let hintTouched = false;
+ function fadeHint() {
+   clearTimeout(hintTimer);
+   viewerHint.classList.add("faded");
+ }
+ viewerBox.addEventListener("pointerdown",()=>{ hintTouched=true; fadeHint(); },{passive:true,capture:true});
+ viewerBox.addEventListener("wheel",()=>{ if(viewerActive){hintTouched=true;fadeHint();} },{passive:true,capture:true});
+
+ async function open3d(img, revision) {
+   const token = ++viewerToken;
+   viewerActive = true;
+   big.hidden = true;
+   viewerBox.hidden = false;
+   clearTimeout(hintTimer);
+   hintTouched = false;
+   viewerHint.classList.remove("faded");
+
+   setStatus("Loading 3D view…");
+   try {
+     if (!viewerLoading) viewerLoading = import("./viewer3d.js?v=20270101-3d");
+     const mod = await viewerLoading;
+     if (token !== viewerToken || box.hidden) return;
+     if (!viewer) viewer = mod.createViewer(viewerBox);
+     viewer.resize();
+     const id = img.dataset.modelId;
+     const house = id.startsWith("house-");
+     const info = await viewer.load(revision, {
+       mapped: house,
+       house,
+       primeTower: id === "house-plate1",
+       color: id === "heart" ? "#E96FA5" : id === "keycap" ? "#C8CCD2" : "#419DB9"
+     });
+     if (token !== viewerToken || box.hidden) return;
+     viewerBox.dataset.modelId = id;
+     viewerBox.dataset.slots = JSON.stringify(info ? info.slots : []);
+     setStatus("");
+     clearTimeout(hintTimer);
+     if (!hintTouched) hintTimer = setTimeout(fadeHint, 3000);
+   } catch (err) {
+     viewerLoading = null;
+     if (token !== viewerToken || box.hidden) return;
+     // Fall back to the static preview image.
+     console.error(err);
+     showImageOnly();
+   }
+ }
+
  function open(img) {
    source = img;
    touchStart = null;
+   const rev = img.dataset ? img.dataset.model : "";
+   const isModel = !!rev && !img.closest(".cam-thumb");
    const ratio = img.naturalWidth && img.naturalHeight ? img.naturalWidth / img.naturalHeight : 4/3;
    big.style.setProperty("--image-ratio",String(ratio));
    big.alt = img.alt || "Preview";
    big.src = img.currentSrc || img.src;
    title.textContent = img.alt || "Preview";
    box.hidden = false;
+   if (isModel) open3d(img, rev);
+   else showImageOnly();
    closeBtn.focus({preventScroll:true});
  }
  function close() {
    if (box.hidden) return;
    box.hidden = true;
    touchStart = null;
+   viewerToken++;
+   clearTimeout(hintTimer);
+   if (viewer) { viewer.dispose(); viewer = null; }
+   showImageOnly();
    big.removeAttribute("src");
    if (source && source.isConnected) source.focus({preventScroll:true});
    else closeBtn.blur();
@@ -1122,9 +1222,16 @@ document.querySelectorAll(".chip").forEach((btn) => {
      open(img);
    }
  });
+ let pointerDownOnBackdrop = true;
+ box.addEventListener("pointerdown",e => { pointerDownOnBackdrop = e.target === box; },true);
  box.addEventListener("click",e => {
-   e.preventDefault();
    e.stopPropagation();
+   if (viewerActive && e.target === box && e.detail !== 0 && !pointerDownOnBackdrop) return;
+   if (viewerActive && e.target instanceof Element && (viewerBox.contains(e.target) || e.target.closest(".lightbox-window") && e.target !== closeBtn && !closeBtn.contains(e.target))) {
+     // Inside the 3D canvas or its frame: rotating must never close the viewer.
+     if (e.target !== closeBtn && !closeBtn.contains(e.target)) return;
+   }
+   e.preventDefault();
    close();
  });
  document.addEventListener("keydown",e => {
@@ -1145,6 +1252,7 @@ document.querySelectorAll(".chip").forEach((btn) => {
  },{passive:true});
  box.addEventListener("touchmove",e => { if(e.cancelable)e.preventDefault(); },{passive:false});
  box.addEventListener("touchend",e => {
+   if (viewerActive) { touchStart = null; return; }
    if(!touchStart) return;
    const t=e.changedTouches[0];
    const dx=t.clientX-touchStart.x;
@@ -1167,6 +1275,5 @@ document.querySelectorAll(".chip").forEach((btn) => {
  },true);
 })();
 </script>
-<script type="module" src="viewer3d.js"></script>
 </body>
 </html>
