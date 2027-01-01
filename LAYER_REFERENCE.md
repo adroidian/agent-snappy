@@ -19,4 +19,4 @@ Assumes mm, absolute XYZ and T0 initially. Use whitespace-separated numeric word
 
 Unsupported commands, extruding arcs, inch mode, firmware retractions, XYZ resets, uncertain coordinates, missing/empty requested layers and invalid bounds raise `ValueError`. Limits: 64 MiB, two million LF/CRLF records of at most 65,536 bytes each, 8,192 stripped command bytes, layer 1–999999, one million segments, 64 million raster steps, dimensions 16–4096 and at most 8,388,608 pixels. Deposited XYZ must stay within 0–270 mm. Camera coefficients are bounded to magnitude 1e100, with numerical rank/depth checks and projected coordinates within ±16,384 px.
 
-Run `python -B -m unittest -v test_layer_reference` with Pillow installed. Synthetic camera tests establish pixel arithmetic only; they do not qualify a real camera.
+Run `python -B tests/run_all.py -v test_layer_reference` with Pillow installed. Synthetic camera tests establish pixel arithmetic only; they do not qualify a real camera.

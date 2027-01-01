@@ -15,7 +15,7 @@ This folder is the live Agent Snappy 95 workshop, current as of the final hosted
 | `live/public/viewer3d.js` | Interactive 3D viewer (drag to spin, pinch to zoom, auto-rotate, slot colors). |
 | `live/public/vendor/three/` | Vendored three.js. No CDN. |
 | `live/public/snappy-avatar.png` | Snappy portrait used by the rig. |
-| `live/e2e-test.mjs` | End-to-end check against a running bridge. |
+| `tests/agent/e2e-test.mjs` | Optional live end-to-end check against a running bridge and Sprite; not included in the offline test runner. |
 | `live/sprite/agent_turn.py` | One conversation turn: model call through the Sprite AI gateway, tool routing, Thomas voice. |
 | `live/sprite/workspace_worker.py` | Lists and opens workspace files, flips, scales, splits plates, recolors parts, renders previews. |
 | `live/sprite/cad_worker.py` | Parametric CAD worker (manifold3d + trimesh, sandboxed with bwrap). |

@@ -112,6 +112,7 @@ rendering choice, not an assertion of measured nozzle width.
 Standard-library-only tests can run under any existing Python 3:
 
 ```sh
-python3 -B -m unittest discover -s . -p 'test_*.py' -v
+cd ..
+python3 -B tests/run_all.py test_generic test_slicer -v
 ```
 

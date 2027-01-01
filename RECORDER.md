@@ -36,4 +36,4 @@ Optional `view={'bed_z_mm': measured_z, 'coverage': 'partial'}` on a Sample or s
 
 `key` and `outcome_draft` match `print_history.Key` and `Outcome`. Only machine state is populated; physical inspection and satisfaction remain unknown per piece. With separate permission look up the exact registered plan, merge confirmed findings into its latest snapshot, preserve earlier feedback, and use the normal history version check. Never submit the whole bundle or overwrite a review with the draft. No image, sheet, path or raw recorder output belongs in history.
 
-Offline verification: `python -m unittest test_recorder_bridge test_vision test_layer_reference test_print_history`. The stock path uses mocks, not a printer.
+Offline verification: `python -B tests/run_all.py test_recorder_bridge test_vision test_layer_reference test_print_history`. The stock path uses mocks, not a printer.

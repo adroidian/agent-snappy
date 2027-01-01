@@ -30,7 +30,7 @@ def diagnose():
     ready = all(x['ok'] for x in packages.values()) and bool(version and version.startswith('v22.')) and sys.version_info[:2] == (3,11)
     return {'matches_reference_environment':ready, 'python':sys.version.split()[0], 'node':version,
             'packages':packages,'printer_contact':False,
-            'next':'Run test_mcp_roundtrip.py' if ready else 'Check Python 3.11, Node 22 and requirements.txt against agent.md'}
+            'next':'Run tests/agent/test_mcp_roundtrip.py' if ready else 'Check Python 3.11, Node 22 and requirements.txt against agent.md'}
 
 
 if __name__ == '__main__':

@@ -62,7 +62,7 @@ or non-positive geometry. A genus-one topology verifies one through-opening.
 From the toolkit root, in the prepared First Snow environment:
 
 ```sh
-PYTHONDONTWRITEBYTECODE=1 python recipes/first_rain/test_rain.py -v
+PYTHONDONTWRITEBYTECODE=1 python -B tests/run_all.py test_rain -v
 ```
 
 Five tests generate five real STLs in temporary output directories and verify

@@ -4,7 +4,7 @@ The maker can stay beside the printer with a phone. The trusted host handles the
 
 ## Try it without hardware
 
-From the toolkit root run `python3 -B -m unittest discover -s printer`. The phone tests exercise the CLI through a simulated Telegram HTTPS connection and a local HTTP printer fixture, including cancellation, replay, identity checks, queue changes, changed files and uncertain starts. They require no account, secrets or printer. This does not establish live Telegram delivery or compatibility with a particular firmware.
+From the toolkit root run `python3 -B tests/run_all.py printer`. The phone tests exercise the CLI through a simulated Telegram HTTPS connection and a local HTTP printer fixture, including cancellation, replay, identity checks, queue changes, changed files and uncertain starts. They require no account, secrets or printer. This does not establish live Telegram delivery or compatibility with a particular firmware.
 
 ## One-time host setup
 

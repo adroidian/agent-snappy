@@ -199,8 +199,33 @@ Permit me to give you the grand tour, your radiance. I dusted every folder this 
 | `examples/creeper-house/` | 🏡 **The Royal Menagerie** — Creeper house 3MF, corrected slot map, previews |
 | `assets/` | 💖 **The Wardrobe** — banner, avatar, screenshots, spinning-house GIF, knit dividers |
 | `recipes/`, `printer/`, `slicer/` | ❄️ **The Family Heirlooms** — earlier kit: First Snow, First Rain, attended printing |
+| `tests/` | 🧪 **The Proving Grounds** — offline tests for the printer, slicer, CAD, agent and earlier kit |
 
 <p align="center"><img src="assets/knit-divider.png" alt="" width="100%"></p>
+
+## 🧪 The Royal Proving Grounds
+
+Before I dare present myself to a sovereign as discerning as you, my liege, I make every servant rehearse. These checks use fictional models and simulated printers; they need neither your royal **Snapmaker U1** nor a Fly Sprite.
+
+| 🏰 Chamber of Inspection | 💚 What I Refuse to Get Wrong |
+| --- | --- |
+| [Printer](tests/printer/) | U1/Moonraker preflight, uploads, single-use human approvals, cancellation and simulated print controls |
+| [Slicer](tests/slicer/) | Slicing contracts, tool mapping, material estimates, layer references and G-code audits |
+| [CAD](tests/cad/) | Meshes, 3MF conversion, plates, ornaments, First Snow and First Rain |
+| [Agent](tests/agent/) | MCP conversations with the fabrication kit, without printer access |
+| [Kit](tests/kit/) | Camera evidence, recorder history and the complete review-and-replacement journey |
+
+With Python 3.11, Node 22 and the dependencies from `requirements.txt` installed, command me from the repository root:
+
+```sh
+python -B tests/run_all.py          # Inspect the entire household
+python -B tests/run_all.py printer  # Only the royal printer
+```
+
+<p align="center"><sub>Optional fixture and native slicing checks are skipped unless configured; see <a href="RELEASE.md">RELEASE.md</a>. The separate live test, <code>tests/agent/e2e-test.mjs</code>, requires a running bridge and Sprite and never joins the offline rehearsal.</sub></p>
+
+<p align="center"><img src="assets/knit-divider.png" alt="" width="100%"></p>
+
 
 ## 💚 Safety, Because Even a Butler Has Limits
 

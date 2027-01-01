@@ -4,7 +4,7 @@ Snappy asks **what the current conversation supports**, not which app the maker 
 
 ## Try the two paths without an account or printer
 
-From the toolkit root, run `python3 -B -m unittest discover -s printer -v`. The [text example and tests](test_approval.py) use an in-memory messaging host with no reply threading. The [Telegram tests](test_telegram_start.py) simulate the HTTPS boundary. Both use an isolated HTTP printer and check actual start requests and readback. No real message or hardware action is needed. For a standalone bot see [Telegram](TELEGRAM.md).
+From the toolkit root, run `python3 -B tests/run_all.py printer -v`. The [text example and tests](../tests/printer/test_approval.py) use an in-memory messaging host with no reply threading. The [Telegram tests](../tests/printer/test_telegram_start.py) simulate the HTTPS boundary. Both use an isolated HTTP printer and check actual start requests and readback. No real message or hardware action is needed. For a standalone bot see [Telegram](TELEGRAM.md).
 
 ## Connect a text host once
 

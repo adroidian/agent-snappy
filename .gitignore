@@ -22,10 +22,7 @@ live/gcode-cache/
 live/workspace/
 live/*.bak-*
 live/**/e2e-evidence.json
-!live/workers/starter-designs.json
-!live/workers/slice-presets-proven/*.json
 !examples/creeper-house/house.3mf.slots.json
-!judges/assets/house.json
 !examples/creeper-house/original.3mf
 
 !live/sprite/starter-designs.json

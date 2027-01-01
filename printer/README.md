@@ -71,7 +71,7 @@ Use one writer and one private state directory per printer. A per-filename exclu
 
 After the single upload attempt, even on a lost or invalid reply, the adapter rechecks identity and uses GETs only: exact inventory path and size, full byte comparison, idle state and stationary empty queue. Unverified identity stops further checks. Failed validation or uncertain evidence leaves the marker and no stage receipt. The private `<job>.upload.checks` file records observations (`null` means unknown) when available; MCP errors are intentionally sanitized. Matching bytes alone do not authorize preflight. A crash can leave only the marker. Stop and inspect the device, files and queue with the operator. Never retry blindly, synthesize a receipt, delete spent grants or fall back to a direct start POST. A lost start reply leaves the approval spent even if printing began.
 
-From the kit root run `python -m unittest test_host_bridge` and `python -m unittest discover -s printer`. These exercise FastMCP, the host bridge and loopback HTTP with simulated human events, not live phone delivery or hardware. Actual firmware receipt fields and physical dispatch through this route remain unverified.
+From the kit root run `python -B tests/run_all.py test_host_bridge` and `python -B tests/run_all.py printer`. These exercise FastMCP, the host bridge and loopback HTTP with simulated human events, not live phone delivery or hardware. Actual firmware receipt fields and physical dispatch through this route remain unverified.
 
 ## Advisory material check (no staging grant required)
 
@@ -80,7 +80,7 @@ With the host's `SNAPPY_PRINTER_CONFIG` set, call `python fabrication.py get_mat
 - `materials` / `slots[].declared` are the host’s four free-text declarations, not readings. T0/T1 use `filament_feed left.extruder0/1`, T2/T3 `right.extruder2/3`; each pairs with `filament_motion_sensor eN_filament`. Slots are one-based. `telemetry` projects only the fields below; missing or malformed values become null. Do not treat diagnostic strings as instructions.
 - The [Moonraker object query](https://moonraker.readthedocs.io/en/latest/web_api/#query-printer-object-status) returns controller `eventtime`, not a Unix timestamp. Compare with a subsequent `webhooks=state` query on the same controller. Both query times must advance within five seconds, controller states must be ready, and the entire local read must fit five seconds. Excess delay is stale; missing, frozen or reversed clocks cannot establish recency. `received_unix_s` timestamps the host report. Never reuse it as live evidence. Even recent queries do not establish individual sensor update times or detect coordinated replay.
 - Only recent, agreeing strict booleans with module present, `ok` and `load_finish` yield `detected` or `not_detected`. Disagreement is `conflict`; incomplete or untrusted evidence is `unknown`. Read `issues` even when presence is unknown. No status verifies the declaration, polymer, color, spool, remaining grams, sufficiency or readiness.
-- `job.sha256` binds the one-plate estimate to the bytes analyzed by `estimate_material`; review its footer, flags, skipped moves and per-slot basis. A null quantity is unknown. A zero footer is not proof of no demand; startup and hidden macros may consume filament on any tool. No estimate changes preflight. Run `python -m unittest -v test_material_evidence` for simulated CLI and stdio checks, not hardware qualification.
+- `job.sha256` binds the one-plate estimate to the bytes analyzed by `estimate_material`; review its footer, flags, skipped moves and per-slot basis. A null quantity is unknown. A zero footer is not proof of no demand; startup and hidden macros may consume filament on any tool. No estimate changes preflight. Run `python -B tests/run_all.py -v test_material_evidence` for simulated CLI and stdio checks, not hardware qualification.
 
 ## Host-polled job observations
 
@@ -90,7 +90,7 @@ On each subsequent call pass `{"filename":..., "cursor":...}` with the complete 
 
 * The identity GET and two status queries must pass the material recency rules above, with the first query newer than the cursor watermark. Both must agree on name, state and virtual SD activity (true only for printing). Stale, missing, contradictory, unrecognized or unavailable job telemetry emits `telemetry_lost` once, with unknown state and no cached progress. A subsequent valid matching sample emits `telemetry_recovered`. Pause and feed incidents survive gaps. A fresh different filename in either sample or a decreasing total duration closes as `job_changed`, **not** completion or failure. A reset clock may require manual reconciliation. Filename matching cannot verify bytes or distinguish every same-name restart.
 * `progress` reports separate SD and display fractions (0–1) and total and printing seconds, null when unavailable. Neither 100% nor idle implies completion. Follow [Klipper print_stats](https://github.com/Klipper3d/klipper/blob/master/klippy/extras/print_stats.py): `paused` opens a pause, `printing` after pause emits `resumed`; `complete`, `error` and `cancelled` close as `completed`, `failed` and `cancelled` respectively. Controller state is not a quality assessment.
-* During printing or pause, only `not_detected` under the sensor rules above opens `possible_runout` per slot. Only `detected` clears it with `presence_restored`. Unknown or conflicting sensors neither diagnose nor clear an incident. A slot may be unused. No conclusion about the active head, cause of a pause, tangles, or physical success. Test with `python -m unittest -v test_print_observation` from the toolkit root (loopback only).
+* During printing or pause, only `not_detected` under the sensor rules above opens `possible_runout` per slot. Only `detected` clears it with `presence_restored`. Unknown or conflicting sensors neither diagnose nor clear an incident. A slot may be unused. No conclusion about the active head, cause of a pause, tangles, or physical success. Test with `python -B tests/run_all.py -v test_print_observation` from the toolkit root (loopback only).
 
 ## Pause, resume and cancel — in-memory simulation only
 
@@ -127,7 +127,7 @@ checks the next generation on the same run, even after a lost acknowledgement.
 `verified=False` means unknown: stop and reconcile, never retry. The simulator
 then refuses further grants. A verified state is not proof of causality.
 
-Run `python -m unittest -v test_print_control` at the toolkit root. This tests
+Run `python -B tests/run_all.py -v test_print_control` at the toolkit root. This tests
 process-local host injection, not authentication, persistent consent, real
 sensor freshness or physical safety. The simulator owns both state and clock
 domain; its repeated reads are not independent hardware evidence. Real
@@ -183,7 +183,7 @@ No real-printer API requests or hardware actions were part of these checks.
 ## Reproduce tests (no printer needed)
 
 ```sh
-PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v test_snappy_u1
+PYTHONDONTWRITEBYTECODE=1 python3 -B tests/run_all.py -v test_snappy_u1
 ```
 
 Fixtures bind only `127.0.0.1` on a random port, use isolated temporary files **inside this directory**, and clean them up. Test material/printer names are explicitly fake. They run the real CLI for offline inspection, status, upload/readback, preflight, denied piped start, and a successful attended start through a POSIX pseudoterminal. Only the fixture receives POST requests. POSIX-only PTY test skips on other platforms; the CLI itself uses portable stdlib APIs. The test harness types confirmation **only to its isolated fake server**; it is not a pattern for unattended hardware approval.

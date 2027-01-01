@@ -4,7 +4,7 @@ Never print on the surviving piece. No motion, control, slicing or printer conne
 
 ## Host preparation
 
-Use a trusted private `SNAPPY_OUTPUT` workspace. Keep the exact final `.gcode` under its original remote basename, the original binary `.stl` and one `case.json`. Use `test_repair.fixture` for a runnable **synthetic layer-comments-only** example, not a printable slice. Schema: `python -c 'import repair,json; print(json.dumps(repair.Case.model_json_schema(), indent=2))'`. Required keys (use null for unavailable records):
+Use a trusted private `SNAPPY_OUTPUT` workspace. Keep the exact final `.gcode` under its original remote basename, the original binary `.stl` and one `case.json`. Use `test_repair.fixture` from `tests/slicer/test_repair.py` for a runnable **synthetic layer-comments-only** example, not a printable slice. Schema: `python -c 'import repair,json; print(json.dumps(repair.Case.model_json_schema(), indent=2))'`. Required keys (use null for unavailable records):
 
 - `job`: `printer`, `run_id` (unique attempt, not a reusable job name), `filename`, `sha256` of exact slice bytes. Use the original host receipt. Repeat this exact object as `job` in each observation and measurement; reconcile sources independently, never copy a key to force a match.
 - `observation`: `job`, terminal `state` (`error`, `failed`, `cancelled`), `attempted_layer` (one-based highest attempted layer or null). A paused machine is not a stopped job. Progress percent, elapsed time and nozzle height are not deposited height. A filename-only observation cannot establish attempt identity.
@@ -19,4 +19,4 @@ Use `python fabrication.py diagnose_stopped_print '{"report":"case.json","file":
 
 For `separate_part_review`, call `make_repair_part` with identical arguments. It recomputes all checks, never accepts a caller cut or output path, and writes a new `upper.stl` and `upper.png` (also inline over MCP). Only outward closed straight convex prisms with exactly two matching vertex rings, no extra cap vertices, Z minimum zero, at most 512 points per ring. Limits: 32 KiB report, 128 KiB STL, 64 MiB slice. Constant section lets us reuse the original lower cap at the seam, preserving XY and translating the upper to Z=0. Restore the cut height to register against the original. Check orientation, dimensions and dry fit; no glue allowance, strength or printability guarantee. Any future print requires independent slicing, empty bed and new approval.
 
-Run `python -m unittest -v test_repair` in the toolkit environment. This is fixture coverage, not native slicer qualification or a physical trial.
+Run `python -B tests/run_all.py -v test_repair` in the toolkit environment. This is fixture coverage, not native slicer qualification or a physical trial.

@@ -21,4 +21,4 @@ Start the CLI or stdio server after setup with the same `SNAPPY_VISION_DIR`. Pas
 4. `get_failure_timeline` samples up to six retained frames through optional `incident` ID. Narrow the window using individual frames. Identify last visible good and first suspect frame, not an exact failure layer or cause across gaps.
 5. `get_completed_print_evidence` requires an actual completion frame. Assess each piece separately, including what to preserve. Ask for an underside photo or measurement if needed. Only record confirmed findings against the exact job with separate history permission. Never approve a print, cut, exclusion or motion from an image.
 
-Run `python -m unittest test_vision test_layer_reference` for synthetic checks. Real print accuracy and actual camera alignment require separate physical validation.
+Run `python -B tests/run_all.py test_vision test_layer_reference` for synthetic checks. Real print accuracy and actual camera alignment require separate physical validation.

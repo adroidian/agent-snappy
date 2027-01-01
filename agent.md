@@ -4,7 +4,7 @@ A local fabrication kit. Start from the maker's goal in their existing conversat
 
 The First Snow workflow has been tested from phone chat through an attended physical print on a Snapmaker U1. This does not grant access to a new printer or establish that every design has been printed.
 
-For independent pairs and custom solids, follow [PLATE.md](PLATE.md). Keep the manifest and slice receipts separate. Connect [private recorder evidence](RECORDER.md) to [attempt history and replacement](HISTORY.md) only with host permission. See `test_plate_journey.py` for a complete optional offline-slicer and simulated-printer example.
+For independent pairs and custom solids, follow [PLATE.md](PLATE.md). Keep the manifest and slice receipts separate. Connect [private recorder evidence](RECORDER.md) to [attempt history and replacement](HISTORY.md) only with host permission. See `tests/kit/test_plate_journey.py` for a complete optional offline-slicer and simulated-printer example.
 
 ## Bootstrap
 
@@ -15,7 +15,7 @@ python3.11 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 .venv/bin/python doctor.py
 .venv/bin/python fabrication.py get_capabilities
-.venv/bin/python test_mcp_roundtrip.py
+.venv/bin/python tests/agent/test_mcp_roundtrip.py
 ```
 
 With uv, substitute `uv venv --python 3.11 .venv` and `uv pip install --python .venv/bin/python -r requirements.txt`. Windows uses `.venv\Scripts\python.exe`. Never install into the host agent's own runtime. Local diagnostic checks don't prove hardware reachability.
@@ -57,6 +57,6 @@ def serve(resolve, current, transport):
     build_server(request).run(transport='stdio')
 ```
 
-The reference callback checks the reviewed revision and digest, invokes the attended flow and returns verified start state. `python -m unittest test_host_bridge` exercises the MCP dispatcher against an in-memory transport and a loopback printer including cancellation and replaced bytes. It does not prove remote host authentication or physical printing.
+The reference callback checks the reviewed revision and digest, invokes the attended flow and returns verified start state. `python -B tests/run_all.py test_host_bridge` exercises the MCP dispatcher against an in-memory transport and a loopback printer including cancellation and replaced bytes. It does not prove remote host authentication or physical printing.
 
 No telemetry or artwork goes to a Snappy service. Remote slicing, device connections, online melody playback and the host's own transport have their own network and privacy implications.
