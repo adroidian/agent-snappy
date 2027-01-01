@@ -606,6 +606,7 @@ let audioCtx = null;
 let analyser = null;
 let mediaSrc = null;
 let freqData = null;
+let analyserPending = false;
 
 function drawPortraitBase() {
   if (!rigCtx || !els.origAvatar.naturalWidth) return;
@@ -632,18 +633,30 @@ els.origAvatar.addEventListener("load", drawPortraitBase);
 if (els.origAvatar.complete && els.origAvatar.naturalWidth) drawPortraitBase();
 
 function ensureAudioAnalyser() {
-  if (analyser) return;
+  if (analyser || mediaSrc || analyserPending) return;
   try {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     audioCtx = new AC();
-    mediaSrc = audioCtx.createMediaElementSource(els.player);
-    analyser = audioCtx.createAnalyser();
-    analyser.fftSize = 256;
-    freqData = new Uint8Array(analyser.frequencyBinCount);
-    mediaSrc.connect(analyser);
-    analyser.connect(audioCtx.destination);
-  } catch {}
+    analyserPending = true;
+    const bind = () => {
+      analyserPending = false;
+      // Bind the element to the graph only once the context can actually run.
+      // Otherwise the element keeps playing directly, so the voice is never lost;
+      // the moustache falls back to its speech-cadence animation.
+      if (analyser || mediaSrc || !audioCtx || audioCtx.state !== "running") return;
+      try {
+        mediaSrc = audioCtx.createMediaElementSource(els.player);
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 256;
+        freqData = new Uint8Array(analyser.frequencyBinCount);
+        mediaSrc.connect(analyser);
+        analyser.connect(audioCtx.destination);
+      } catch {}
+    };
+    if (audioCtx.state === "running") bind();
+    else audioCtx.resume().then(bind).catch(() => { analyserPending = false; });
+  } catch { analyserPending = false; }
 }
 
 function rigLoop(ts) {
