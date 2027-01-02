@@ -14,6 +14,6 @@ The **Ugly Sweater 95** remains our proud, unmistakable default brand — hot pi
 
 ## 🔐 Frictionless Setup & Multi-Printer Polish
 
-- **Device-code pairing** (`npx agent-snappy pair`) — Already live on `portable-install` / `main`, with automatic LAN Moonraker discovery and zero hand-edited config files.
+- **Device-code pairing** (`npx -y github:adroidian/agent-snappy pair`) — Already available, with automatic LAN Moonraker discovery and zero hand-edited config files.
 - **Additional Moonraker / Klipper printers** — Presets beyond the 4-toolhead Snapmaker U1, while keeping attended safety checks mandatory on every print.
 - **One-click Sprite upgrades** — Re-sync workers and slicer presets cleanly without resetting session history or filament slot profiles.

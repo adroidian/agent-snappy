@@ -45,18 +45,22 @@ Most humbly built for **Fly.io Hack-mas 2026**, and entering the **Ugly Sweater*
 
 ## 🚀 Run Your Own Workshop in 2 Minutes
 
+You need Git and Node.js 22+. The first command downloads Agent Snappy directly from GitHub. Create a folder for your workshop and run all three commands from that same folder.
+
 Anyone with a **Fly.io Sprite** (and an optional **Snapmaker U1**) can run their own private Agent Snappy 95:
 
 ```sh
 # 1. Provision your Sprite (pushes workers, CAD kit, voice, and Snapmaker Orca)
-npx agent-snappy init --org YOUR_FLY_ORG --sprite my-snappy --token-file ~/.config/agent-snappy/sprite.token
+npx -y github:adroidian/agent-snappy init --org YOUR_FLY_ORG --sprite my-snappy --token-file ~/.config/agent-snappy/sprite.token
 
 # 2. Pair your local bridge via short-lived device code (writes snappy.env automatically)
-npx agent-snappy pair --org YOUR_FLY_ORG --sprite my-snappy --token-file ~/.config/agent-snappy/sprite.token
+npx -y github:adroidian/agent-snappy pair --org YOUR_FLY_ORG --sprite my-snappy --token-file ~/.config/agent-snappy/sprite.token
 
 # 3. Verify every link (works with or without a printer) and launch http://127.0.0.1:8463
-npx agent-snappy doctor && npm start
+npx -y github:adroidian/agent-snappy doctor && npx -y github:adroidian/agent-snappy start
 ```
+
+The shorter `npx agent-snappy ...` commands are coming once Agent Snappy is published on npm.
 
 See [`live/README.md`](live/README.md) for the full step-by-step setup guide, [`config.example`](config.example) for every setting, and [`ROADMAP.md`](ROADMAP.md) for upcoming themes and skins.
 

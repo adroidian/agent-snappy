@@ -14,7 +14,7 @@ import { resolveConfig, parseCliArgs, writeEnvFile0600 } from "./config.mjs";
 const { flags } = parseCliArgs();
 if (flags.help || flags.h) {
   console.log([
-    "Usage: npx agent-snappy pair [options]",
+    "Usage: npx -y github:adroidian/agent-snappy pair [options]",
     "",
     "Options:",
     "  --org <org>               Fly Sprites organization slug",

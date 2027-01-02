@@ -4,7 +4,7 @@ Good heavens, sire — welcome to the servants' quarters! Whether you own a **Sn
 
 ## Prerequisites
 
-1. **Node.js 22+** on your local machine (runs the localhost-only bridge).
+1. **Node.js 22+** and **Git** on your local machine (Node runs the bridge; npx uses Git to download this repository).
 2. **Fly.io Sprites CLI** (`sprite`) installed and logged in (`sprite login`), plus a Fly Sprites API token saved to a private `chmod 600` file outside the repo (e.g. `~/.config/agent-snappy/sprite.token`).
 3. **One AI backend**:
    - **Option A (Recommended):** A Fly Sprites OpenAI AI Gateway connector ID, **or**
@@ -15,16 +15,20 @@ Good heavens, sire — welcome to the servants' quarters! Whether you own a **Sn
 
 ## Fast Path: Install + Device-Code Pairing (No Hand-Editing Config)
 
+Create a folder for your workshop (for example `mkdir -p ~/snappy && cd ~/snappy`) and run every command below from that folder. Pairing saves your private `snappy.env` there.
+
+The shorter `npx agent-snappy ...` commands are coming once Agent Snappy is published on npm.
+
 ### Step 1 — Provision your Sprite
 
 ```sh
-npx agent-snappy init \
+npx -y github:adroidian/agent-snappy init \
   --org YOUR_FLY_ORG \
   --sprite my-snappy-workshop \
   --token-file ~/.config/agent-snappy/sprite.token
 ```
 
-*(Or run `bash scripts/install-sprite.sh` directly with the same flags.)*
+*(If you cloned the repository, you can also run `bash scripts/install-sprite.sh` with the same flags.)*
 
 This creates your Sprite (or reuses an existing one), pushes the Snappy workers and CAD kit, installs Python 3.11 + `manifold3d`/`trimesh`, `edge-tts`, offline Whisper STT (`faster-whisper-base`), `bubblewrap`, and Snapmaker Orca, and runs a Sprite health check.
 
@@ -42,7 +46,7 @@ This creates your Sprite (or reuses an existing one), pushes the Snappy workers 
 ### Step 2 — Pair your local bridge (device-code flow)
 
 ```sh
-npx agent-snappy pair \
+npx -y github:adroidian/agent-snappy pair \
   --org YOUR_FLY_ORG \
   --sprite my-snappy-workshop \
   --token-file ~/.config/agent-snappy/sprite.token
@@ -67,7 +71,7 @@ The Sprite and bridge exchange a fresh random secret (saved `chmod 600` as `pair
 ### Step 3 — Verify with `doctor`
 
 ```sh
-npx agent-snappy doctor
+npx -y github:adroidian/agent-snappy doctor
 ```
 
 **Expected output (without a printer configured):**
@@ -80,7 +84,7 @@ Agent Snappy 95 — Workshop Doctor
 [PASS] Model reply: mode=fly-gateway-connection model=gpt-6.2-sol (1400 ms) reply="ready"
 [PASS] Slicer present: bwrap + Snapmaker Orca + presets verified (/home/sprite/workshop/orca)
 [SKIP] Printer reachable: PRINTER_MOONRAKER_URL not set
-       Hint: No printer configured (simulator-only mode). Set PRINTER_MOONRAKER_URL or run `npx agent-snappy pair` to connect a Snapmaker U1.
+       Hint: No printer configured (simulator-only mode). Set PRINTER_MOONRAKER_URL or run `npx -y github:adroidian/agent-snappy pair` to connect a Snapmaker U1.
 [SKIP] Filament loaded: No printer configured
 [SKIP] Bed camera: No printer configured
 ---------------------------------
@@ -92,9 +96,11 @@ When `PRINTER_MOONRAKER_URL` is set, `doctor` also checks that the U1 is reachab
 ### Step 4 — Start the local workshop bridge
 
 ```sh
-npm start
-# or: node live/server.mjs --config ./snappy.env
+npx -y github:adroidian/agent-snappy start
+# or, from a cloned repository: npm start
 ```
+
+When launched through npx, the bridge keeps uploaded models, snapshots and caches in `~/.local/share/agent-snappy/`, outside the npm cache.
 
 Open **http://127.0.0.1:8463** in your browser. The bridge listens **only on `127.0.0.1`** — never expose it directly to the public internet, as it can stage prints on your U1.
 
@@ -105,14 +111,29 @@ Open **http://127.0.0.1:8463** in your browser. The bridge listens **only on `12
 If you prefer a hand-managed env file instead of device-code pairing:
 
 ```sh
-cp config.example snappy.env
+curl -fsSL https://raw.githubusercontent.com/adroidian/agent-snappy/main/config.example -o snappy.env
 chmod 600 snappy.env
 # Edit snappy.env (see inline comments for every key)
-npx agent-snappy doctor --config ./snappy.env
-node live/server.mjs --config ./snappy.env
+npx -y github:adroidian/agent-snappy doctor --config ./snappy.env
+npx -y github:adroidian/agent-snappy start --config ./snappy.env
 ```
 
 Every setting is documented in `config.example` (and `live/config.example.txt`).
+
+---
+
+## Printer Troubleshooting
+
+Run these checks on the computer that runs the bridge, then run `npx -y github:adroidian/agent-snappy doctor` again.
+
+| Problem | What to do |
+| --- | --- |
+| Wrong IP or the printer changed IP | Find the current IP on the U1's network screen and update `PRINTER_MOONRAKER_URL`. Add a **DHCP reservation** for the printer in your router so its IP stays the same. |
+| Moonraker port | Use `http://PRINTER_IP`, the default port 80 through the U1's web UI. If that fails, try `http://PRINTER_IP:7125`. Open `<PRINTER_MOONRAKER_URL>/printer/info`; a working printer returns JSON. |
+| Different Wi-Fi or VLAN | Put the U1 and the bridge computer on the same local network. Guest Wi-Fi, client isolation, and VLAN rules can block communication between them. |
+| Printer asleep or offline | Turn the U1 on or wake it, and check its Wi-Fi connection. Wait for it to finish starting, then retry. |
+| Camera URL | Open `http://PRINTER_IP/server/files/camera/monitor.jpg` (add `:7125` after the IP if you use that port). You should see a JPEG snapshot. If not, check that the camera is enabled, or restart the printer when it is idle. |
+| Filament-slot mismatches | Slots 1–4 are the U1's four toolheads. Check the printer screen and load any empty slot you need. Update `FILAMENT_SLOTS` to match, for example `FILAMENT_SLOTS="1:PLA Silk:#D81B60,2:PLA Basic:#39FF14"`, and correct the material and color on the printer if needed. Before printing, verify that each model color maps to the intended toolhead. |
 
 ---
 

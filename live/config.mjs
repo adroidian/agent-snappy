@@ -5,6 +5,10 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const REPO_ROOT = path.resolve(__dirname, "..");
+// npx installs into npm's cache; keep user data outside it. Git checkouts keep live/.
+export const STATE_DIR = REPO_ROOT.split(path.sep).includes("node_modules")
+  ? path.join(process.env.XDG_DATA_HOME || path.join(os.homedir(), ".local", "share"), "agent-snappy")
+  : __dirname;
 
 export function expandHome(p) {
   if (!p) return "";
@@ -149,7 +153,7 @@ export function resolveConfig(opts = {}) {
   })();
 
   const tokenFileRaw = get("SPRITE_TOKEN_FILE", "SNAPPY_SPRITE_TOKEN_FILE");
-  const tokenFile = tokenFileRaw ? expandHome(tokenFileRaw) : path.join(__dirname, "sprite.token");
+  const tokenFile = tokenFileRaw ? expandHome(tokenFileRaw) : path.join(STATE_DIR, "sprite.token");
   const pairSecretRaw = get("PAIR_SECRET_FILE", "SNAPPY_PAIR_SECRET_FILE");
   const pairSecretFile = pairSecretRaw ? expandHome(pairSecretRaw) : "";
 
@@ -195,7 +199,7 @@ export function resolveConfig(opts = {}) {
     filamentSlotsRaw,
     filamentSlots: parseFilamentSlots(filamentSlotsRaw),
 
-    workspaceDir: path.resolve(cwd, expandHome(get("SNAPPY_WORKSPACE_DIR") || path.join(__dirname, "workspace"))),
+    workspaceDir: path.resolve(cwd, expandHome(get("SNAPPY_WORKSPACE_DIR") || path.join(STATE_DIR, "workspace"))),
     spriteWorkspace: get("SNAPPY_SPRITE_WORKSPACE") || "/home/sprite/workshop/snappy-workspace",
     spritePython: get("SNAPPY_SPRITE_PYTHON") || "python3",
     spriteLiveRoot: liveRoot,

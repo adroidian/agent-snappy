@@ -217,5 +217,91 @@ class TestDeviceCodePairing(unittest.TestCase):
                     proc.kill()
 
 
+class TestDoctorPrinter(unittest.TestCase):
+    def test_docs_use_runnable_install_command(self):
+        for name in ("README.md", "live/README.md"):
+            text = (ROOT / name).read_text(encoding="utf-8")
+            for cmd in ("init", "pair", "doctor", "start"):
+                self.assertIn("npx -y github:adroidian/agent-snappy " + cmd, text)
+        self.assertIn("## Printer Troubleshooting", (ROOT / "live/README.md").read_text(encoding="utf-8"))
+
+    def run_doctor_against(self, mode):
+        import http.server
+        import threading
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *args):
+                pass
+
+            def send(self, code, body, ctype="application/json"):
+                self.send_response(code)
+                self.send_header("Content-Type", ctype)
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def do_GET(self):
+                if mode == "offline":
+                    return self.send(503, b"{}")
+                if self.path == "/printer/info":
+                    return self.send(200, json.dumps({"result": {"state": "ready"}}).encode())
+                if self.path.startswith("/printer/objects/query"):
+                    status = {
+                        "filament_motion_sensor e0_filament": {"filament_detected": True},
+                        "print_task_config": {"filament_type": ["PLA"], "filament_color_rgba": ["D81B60FF"]},
+                    }
+                    return self.send(200, json.dumps({"result": {"status": status}}).encode())
+                if self.path == "/server/files/camera/monitor.jpg" and mode != "camera":
+                    return self.send(200, b"\xff\xd8" + b"x" * 2048, "image/jpeg")
+                return self.send(200, b"<html>" + b"x" * 2048 + b"</html>", "text/html")
+
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        server.daemon_threads = True
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            with tempfile.TemporaryDirectory() as td:
+                env_file = Path(td) / "snappy.env"
+                slots = "1:PLA Silk:#D81B60"
+                if mode == "mismatch":
+                    slots = "1:PLA Silk:#39FF14,2:PETG:#000000"
+                env_file.write_text(
+                    f"PRINTER_MOONRAKER_URL=http://127.0.0.1:{server.server_address[1]}\n"
+                    f'FILAMENT_SLOTS="{slots}"\n'
+                    f"SPRITE_BIN={Path(td) / 'no-sprite'}\n",
+                    encoding="utf-8",
+                )
+                prefixes = ("SPRITE_", "SNAPPY_", "PRINTER_", "FILAMENT_", "OWNER_", "AI_", "OPENAI_")
+                env = {k: v for k, v in os.environ.items() if not k.startswith(prefixes)}
+                p = subprocess.run(
+                    ["node", "live/doctor.mjs", "--config", str(env_file), "--json", "--skip-model"],
+                    cwd=ROOT, capture_output=True, text=True, env=env, timeout=40,
+                )
+                return {c["id"]: c for c in json.loads(p.stdout)["checks"]}
+        finally:
+            server.shutdown()
+            server.server_close()
+
+    def test_u1_camera_and_matching_filament(self):
+        c = self.run_doctor_against("ok")
+        self.assertEqual(c["printer"]["status"], "PASS")
+        self.assertEqual(c["filament"]["status"], "PASS")
+        self.assertEqual(c["camera"]["status"], "PASS")
+
+    def test_printer_failure_hints(self):
+        c = self.run_doctor_against("offline")
+        self.assertEqual(c["printer"]["status"], "FAIL")
+        for word in ("DHCP", "7125", "VLAN", "asleep"):
+            self.assertIn(word, c["printer"]["hint"])
+
+    def test_filament_and_camera_failure_hints(self):
+        c = self.run_doctor_against("mismatch")
+        self.assertEqual(c["filament"]["status"], "WARN")
+        self.assertIn("FILAMENT_SLOTS", c["filament"]["hint"])
+        self.assertIn("slot 2 is empty", c["filament"]["detail"])
+        c = self.run_doctor_against("camera")
+        self.assertEqual(c["camera"]["status"], "WARN")
+        self.assertIn("/server/files/camera/monitor.jpg", c["camera"]["hint"])
+
+
 if __name__ == "__main__":
     unittest.main()

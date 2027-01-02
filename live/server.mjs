@@ -4,7 +4,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { resolveConfig, parseCliArgs, buildSpriteEnvVars, formatSpriteExecEnv } from "./config.mjs";
+import { STATE_DIR, resolveConfig, parseCliArgs, buildSpriteEnvVars, formatSpriteExecEnv } from "./config.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const { flags: CLI_FLAGS } = parseCliArgs();
@@ -20,7 +20,7 @@ if (CLI_FLAGS.pair) {
 const CFG = resolveConfig({ configPath: typeof CLI_FLAGS.config === "string" ? CLI_FLAGS.config : undefined });
 
 const PUBLIC_DIR = path.join(__dirname, "public");
-const SNAPSHOT_DIR = path.join(__dirname, "snapshots");
+const SNAPSHOT_DIR = path.join(STATE_DIR, "snapshots");
 const WORKSPACE_DIR = CFG.workspaceDir;
 const SPRITE_WORKSPACE = CFG.spriteWorkspace;
 const CONFIG_PATH = path.join(__dirname, "config.json");
@@ -270,7 +270,7 @@ function pullGcodeFromSprite(gcodeSha256, receiptDir = "") {
 }
 
 
-const MODEL_CACHE_DIR = path.join(__dirname, "model-cache");
+const MODEL_CACHE_DIR = path.join(STATE_DIR, "model-cache");
 const modelPending = new Map();
 function pullModelFromSprite(rev) {
   return new Promise((resolve, reject) => {
@@ -315,8 +315,8 @@ async function getModelGlb(rev) {
   return modelPending.get(rev);
 }
 
-const STAGED_PATH = path.join(__dirname, "staged-u1.json");
-const GCODE_CACHE_DIR = path.join(__dirname, "gcode-cache");
+const STAGED_PATH = path.join(STATE_DIR, "staged-u1.json");
+const GCODE_CACHE_DIR = path.join(STATE_DIR, "gcode-cache");
 const turnProgress = new Map();
 
 function setProgress(sid, message) {

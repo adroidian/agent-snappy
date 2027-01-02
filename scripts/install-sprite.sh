@@ -299,6 +299,6 @@ fi
 
 echo ""
 echo "Sprite '${SPRITE_NAME}' is provisioned! Next steps:"
-echo "  1. Run: npx agent-snappy pair --org ${SPRITE_ORG} --sprite ${SPRITE_NAME}"
-echo "  2. Run: npx agent-snappy doctor"
-echo "  3. Run: npx agent-snappy start"
+echo "  1. Run: npx -y github:adroidian/agent-snappy pair --org ${SPRITE_ORG} --sprite ${SPRITE_NAME}"
+echo "  2. Run: npx -y github:adroidian/agent-snappy doctor"
+echo "  3. Run: npx -y github:adroidian/agent-snappy start"
