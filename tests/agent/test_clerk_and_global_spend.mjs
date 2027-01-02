@@ -126,3 +126,48 @@ test("Global spend guard: ok below $150, alert at $150, hard stop at $190, sums 
   assert.equal(r.status, "global-spend-unknown");
   assert.equal(r.allowed, false);
 });
+
+test("Clerk RS256 session JWTs with RSA-3072 keys verify using PEM and JWKS", () => {
+  const pair = crypto.generateKeyPairSync("rsa", { modulusLength: 3072 });
+  const other = crypto.generateKeyPairSync("rsa", { modulusLength: 3072 });
+  assert.equal(pair.publicKey.asymmetricKeyDetails?.modulusLength, 3072);
+  const pem3072 = pair.publicKey.export({ type: "spki", format: "pem" });
+  const kid = "ins_rsa3072";
+  const jwks = JSON.stringify({ keys: [{ ...pair.publicKey.export({ format: "jwk" }), kid, use: "sig", alg: "RS256" }] });
+  const header = { alg: "RS256", typ: "JWT", kid };
+  const n = Math.floor(Date.now() / 1000);
+  const claims = { ...baseClaims, exp: n + 60, nbf: n - 5, iat: n - 5 };
+  const token = signJwt(claims, pair.privateKey, header);
+  assert.equal(Buffer.from(token.split(".")[2], "base64url").length, 384);
+
+  for (const source of [
+    { CLERK_JWT_KEY: pem3072 },
+    { CLERK_JWT_KEY: pem3072.replace(/\n/g, "\\n") },
+    { CLERK_JWKS: jwks },
+    { CLERK_JWT_KEY: pem3072, CLERK_JWKS: jwks },
+  ]) {
+    const clerk = loadClerkConfig({
+      ...source,
+      CLERK_ISSUER: baseClaims.iss,
+      CLERK_AUTHORIZED_PARTIES: baseClaims.azp,
+    });
+    assert.equal(clerk.enabled, true);
+    assert.deepEqual(clerk.errors, []);
+    assert.equal(verifyClerkSessionToken(token, clerk).ok, true);
+    assert.equal(verifyClerkSessionToken(token, clerk).userId, claims.sub);
+    assert.equal(verifyClerkSessionToken(signJwt(claims, other.privateKey, header), clerk).ok, false);
+    assert.equal(verifyClerkSessionToken(signJwt(claims), clerk).ok, false);
+    assert.equal(verifyClerkSessionToken(signJwt({ ...claims, exp: n - 120 }, pair.privateKey, header), clerk).ok, false);
+    assert.equal(verifyClerkSessionToken(signJwt({ ...claims, iss: "https://evil.example" }, pair.privateKey, header), clerk).ok, false);
+    assert.equal(verifyClerkSessionToken(signJwt({ ...claims, azp: "https://evil.example" }, pair.privateKey, header), clerk).ok, false);
+
+    const [h, , sig] = token.split(".");
+    const tampered = h + "." + b64url(JSON.stringify({ ...claims, sub: "user_other" })) + "." + sig;
+    assert.equal(verifyClerkSessionToken(tampered, clerk).ok, false);
+    const truncated = h + "." + token.split(".")[1] + "." + b64url(Buffer.from(sig, "base64url").subarray(0, 256));
+    assert.equal(verifyClerkSessionToken(truncated, clerk).ok, false);
+  }
+
+  const pinned = loadClerkConfig({ CLERK_JWKS: jwks });
+  assert.equal(verifyClerkSessionToken(signJwt(claims, pair.privateKey, { ...header, kid: "unknown" }), pinned).ok, false);
+});
