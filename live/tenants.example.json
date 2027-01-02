@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "defaults": {
+    "sprite_org": "aaron-kasten",
+    "print_target": "simulator",
+    "limits": {
+      "monthly_usd": 4,
+      "daily_usd": 1,
+      "monthly_tokens": null,
+      "daily_turns": 60,
+      "warn_ratio": 0.8
+    }
+  },
+  "tenants": [
+    {
+      "tenant_id": "alice-demo",
+      "display_name": "Alice",
+      "plan": "hosted_monthly",
+      "status": "active",
+      "sprite_org": "aaron-kasten",
+      "sprite_name": "snappy-user-alice",
+      "auth_token_sha256": "0000000000000000000000000000000000000000000000000000000000000001",
+      "print_target": "simulator",
+      "require_explicit_print_approval": true,
+      "limits": {
+        "monthly_usd": 4,
+        "daily_usd": 1,
+        "daily_turns": 60
+      }
+    },
+    {
+      "tenant_id": "bob-paused",
+      "display_name": "Bob",
+      "plan": "hosted_monthly",
+      "status": "suspended",
+      "sprite_org": "aaron-kasten",
+      "sprite_name": "snappy-user-bob",
+      "auth_token_sha256": "0000000000000000000000000000000000000000000000000000000000000002",
+      "print_target": "u1_bridge",
+      "require_explicit_print_approval": true
+    }
+  ]
+}

@@ -214,6 +214,17 @@ export function resolveConfig(opts = {}) {
     spriteHandoffDir: get("SNAPPY_SPRITE_HANDOFF_DIR", "SNAPPY_HANDOFF_DIR") || "/home/sprite/workshop/print-handoff",
     spriteSttModelDir: get("SNAPPY_STT_MODEL_DIR") || "/home/sprite/workshop/voice/models/faster-whisper-base",
     spriteEnvFile: get("SNAPPY_SPRITE_ENV_FILE"),
+
+    hostedMode: /^(1|true|yes|on)$/i.test(get("HOSTED_MODE", "SNAPPY_HOSTED_MODE")),
+    requireExplicitPrintApproval:
+      get("SNAPPY_REQUIRE_EXPLICIT_PRINT_APPROVAL") !== ""
+        ? /^(1|true|yes|on)$/i.test(get("SNAPPY_REQUIRE_EXPLICIT_PRINT_APPROVAL"))
+        : /^(1|true|yes|on)$/i.test(get("HOSTED_MODE", "SNAPPY_HOSTED_MODE")),
+    tenantsFile: get("SNAPPY_TENANTS_FILE") ? path.resolve(cwd, expandHome(get("SNAPPY_TENANTS_FILE"))) : "",
+    usageCapMonthlyUsd: get("USAGE_CAP_MONTHLY_USD"),
+    usageCapDailyUsd: get("USAGE_CAP_DAILY_USD"),
+    usageCapMonthlyTokens: get("USAGE_CAP_MONTHLY_TOKENS"),
+    usageCapDailyTurns: get("USAGE_CAP_DAILY_TURNS"),
   };
 }
 
@@ -238,6 +249,11 @@ export function buildSpriteEnvVars(cfg) {
   if (cfg.aiGatewayConnection) vars.AI_GATEWAY_CONNECTION = cfg.aiGatewayConnection;
   if (cfg.openaiBaseUrl) vars.OPENAI_BASE_URL = cfg.openaiBaseUrl;
   if (cfg.spriteEnvFile) vars.SNAPPY_SPRITE_ENV_FILE = cfg.spriteEnvFile;
+  if (cfg.requireExplicitPrintApproval) vars.SNAPPY_REQUIRE_EXPLICIT_PRINT_APPROVAL = "1";
+  if (cfg.usageCapMonthlyUsd) vars.USAGE_CAP_MONTHLY_USD = cfg.usageCapMonthlyUsd;
+  if (cfg.usageCapDailyUsd) vars.USAGE_CAP_DAILY_USD = cfg.usageCapDailyUsd;
+  if (cfg.usageCapMonthlyTokens) vars.USAGE_CAP_MONTHLY_TOKENS = cfg.usageCapMonthlyTokens;
+  if (cfg.usageCapDailyTurns) vars.USAGE_CAP_DAILY_TURNS = cfg.usageCapDailyTurns;
   return vars;
 }
 
