@@ -1,0 +1,20 @@
+{
+  "name": "agent-snappy",
+  "version": "0.95.0",
+  "private": false,
+  "description": "Agent Snappy 95 — an outrageously polite 3D-printing butler on Fly.io Sprites and Snapmaker U1",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "bin": {
+    "agent-snappy": "./bin/agent-snappy.mjs"
+  },
+  "scripts": {
+    "init": "node bin/agent-snappy.mjs init",
+    "pair": "node bin/agent-snappy.mjs pair",
+    "start": "node live/server.mjs",
+    "doctor": "node live/doctor.mjs"
+  }
+}

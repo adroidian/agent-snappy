@@ -6,14 +6,19 @@ import json
 import sys
 from pathlib import Path
 
-MODEL_DIR = Path(
-    os.environ.get(
-        "SNAPPY_STT_MODEL_DIR",
-        "/home/sprite/workshop/voice/models/"
-        "models--Systran--faster-whisper-base/snapshots/"
-        "ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66",
-    )
-)
+def _resolve_model_dir() -> Path:
+    candidates = [
+        os.environ.get("SNAPPY_STT_MODEL_DIR", "").strip(),
+        "/home/sprite/workshop/voice/models/faster-whisper-base",
+        "/home/sprite/workshop/voice/models/models--Systran--faster-whisper-base/snapshots/ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66",
+    ]
+    for c in candidates:
+        if c and Path(c).is_dir():
+            return Path(c)
+    return Path(candidates[0] or candidates[1])
+
+
+MODEL_DIR = _resolve_model_dir()
 MIME_FMT = {
     "audio/webm": "matroska",
     "audio/ogg": "ogg",

@@ -1,58 +1,135 @@
-# Agent Snappy live + judges exhibition
+# Agent Snappy 95 — Live Workshop Setup Guide
 
-This folder is the live Agent Snappy 95 workshop, current as of the final hosted demo.
+Good heavens, sire — welcome to the servants' quarters! Whether you own a **Snapmaker U1** or simply wish to try the CAD and slicing atelier in simulator-only mode, you can have your own private Agent Snappy 95 running on a **Fly.io Sprite** in about **1–2 minutes**.
 
-- `live/`: browser UI, host bridge, and Sprite workers.
-- `judges/`: a static exhibition copy of the same UI with canned replies, matching the public `/snappy/try` page.
-- `examples/creeper-house/`: the prepared 59-part Creeper guinea pig house (`original.3mf`), its corrected slot mapping (`house.3mf.slots.json`), and colored previews.
+## Prerequisites
+
+1. **Node.js 22+** on your local machine (runs the localhost-only bridge).
+2. **Fly.io Sprites CLI** (`sprite`) installed and logged in (`sprite login`), plus a Fly Sprites API token saved to a private `chmod 600` file outside the repo (e.g. `~/.config/agent-snappy/sprite.token`).
+3. **One AI backend**:
+   - **Option A (Recommended):** A Fly Sprites OpenAI AI Gateway connector ID, **or**
+   - **Option B:** Your own `OPENAI_API_KEY` (stored `0600` on your Sprite, never committed).
+4. *(Optional)* A **Snapmaker U1** reachable via Moonraker on your LAN (leave blank for simulator-only mode).
+
+---
+
+## Fast Path: Install + Device-Code Pairing (No Hand-Editing Config)
+
+### Step 1 — Provision your Sprite
+
+```sh
+npx agent-snappy init \
+  --org YOUR_FLY_ORG \
+  --sprite my-snappy-workshop \
+  --token-file ~/.config/agent-snappy/sprite.token
+```
+
+*(Or run `bash scripts/install-sprite.sh` directly with the same flags.)*
+
+This creates your Sprite (or reuses an existing one), pushes the Snappy workers and CAD kit, installs Python 3.11 + `manifold3d`/`trimesh`, `edge-tts`, offline Whisper STT (`faster-whisper-base`), `bubblewrap`, and Snapmaker Orca, and runs a Sprite health check.
+
+**Expected output:**
+```text
+==> [1/6] Ensuring Sprite 'my-snappy-workshop' exists in org 'YOUR_FLY_ORG'...
+==> [2/6] Pushing Snappy workers and CAD kit to /home/sprite/workshop...
+==> [3/6] Installing Python 3.11 CAD kit venv & edge-tts voice deps...
+==> [4/6] Installing offline Whisper STT (faster-whisper-base)...
+==> [5/6] Installing bubblewrap and Snapmaker Orca slicer...
+==> [6/6] Writing Sprite runtime config (0600) and running Sprite health check...
+{"ok": true, "owner_display": "sire", ...}
+```
+
+### Step 2 — Pair your local bridge (device-code flow)
+
+```sh
+npx agent-snappy pair \
+  --org YOUR_FLY_ORG \
+  --sprite my-snappy-workshop \
+  --token-file ~/.config/agent-snappy/sprite.token
+```
+
+Your terminal displays a short 8-character pairing code (10-minute TTL, single use) and opens the pairing page hosted on your Sprite:
+
+```text
+Agent Snappy 95 — Device Pairing
+================================
+  Pairing code : XXXX-XXXX
+  Open URL     : https://my-snappy-workshop-xxxx.sprites.app/pair?session=...
+  Expires in   : 10 minutes (single use)
+
+Waiting for confirmation on your Sprite...
+```
+
+Enter the code in your browser, fill in your name (who Snappy should flatter — leave blank for "sire"), your AI Gateway ID or OpenAI API key, and your optional U1 Moonraker URL, then click **Confirm & Pair Workshop**.
+
+The Sprite and bridge exchange a fresh random secret (saved `chmod 600` as `pair.secret`), write `snappy.env` (`chmod 600`) automatically, and run `doctor` immediately.
+
+### Step 3 — Verify with `doctor`
+
+```sh
+npx agent-snappy doctor
+```
+
+**Expected output (without a printer configured):**
+```text
+Agent Snappy 95 — Workshop Doctor
+=================================
+[PASS] Config: org=YOUR_FLY_ORG sprite=my-snappy-workshop owner="Alex" model=gpt-6.2-sol
+[PASS] Sprite reachable: YOUR_FLY_ORG/my-snappy-workshop responded in 1800 ms
+[PASS] Sprite workers: kit=ok, tts=ok, stt=ok
+[PASS] Model reply: mode=fly-gateway-connection model=gpt-6.2-sol (1400 ms) reply="ready"
+[PASS] Slicer present: bwrap + Snapmaker Orca + presets verified (/home/sprite/workshop/orca)
+[SKIP] Printer reachable: PRINTER_MOONRAKER_URL not set
+       Hint: No printer configured (simulator-only mode). Set PRINTER_MOONRAKER_URL or run `npx agent-snappy pair` to connect a Snapmaker U1.
+[SKIP] Filament loaded: No printer configured
+[SKIP] Bed camera: No printer configured
+---------------------------------
+ALL REQUIRED CHECKS PASSED (5 pass, 0 warn, 3 skip). At your service!
+```
+
+When `PRINTER_MOONRAKER_URL` is set, `doctor` also checks that the U1 is reachable, reports loaded filament toolheads (slots 1–4), and fetches a bed camera snapshot.
+
+### Step 4 — Start the local workshop bridge
+
+```sh
+npm start
+# or: node live/server.mjs --config ./snappy.env
+```
+
+Open **http://127.0.0.1:8463** in your browser. The bridge listens **only on `127.0.0.1`** — never expose it directly to the public internet, as it can stage prints on your U1.
+
+---
+
+## Manual Config Alternative
+
+If you prefer a hand-managed env file instead of device-code pairing:
+
+```sh
+cp config.example snappy.env
+chmod 600 snappy.env
+# Edit snappy.env (see inline comments for every key)
+npx agent-snappy doctor --config ./snappy.env
+node live/server.mjs --config ./snappy.env
+```
+
+Every setting is documented in `config.example` (and `live/config.example.txt`).
+
+---
 
 ## Layout
 
 | Path | What it is |
 | --- | --- |
-| `live/server.mjs` | Node bridge on the host. Serves the UI, forwards turns to the Sprite, checks the U1 and stages prints. |
-| `live/public/index.html` | Agent Snappy 95 UI: knit sweater, Win95 frame, mustache lip-sync rig, heart mouse trail, tap-to-open 3D viewer. |
-| `live/public/viewer3d.js` | Interactive 3D viewer (drag to spin, pinch to zoom, auto-rotate, slot colors). |
-| `live/public/vendor/three/` | Vendored three.js. No CDN. |
-| `live/public/snappy-avatar.png` | Snappy portrait used by the rig. |
-| `tests/agent/e2e-test.mjs` | Optional live end-to-end check against a running bridge and Sprite; not included in the offline test runner. |
-| `live/sprite/agent_turn.py` | One conversation turn: model call through the Sprite AI gateway, tool routing, Thomas voice. |
-| `live/sprite/workspace_worker.py` | Lists and opens workspace files, flips, scales, splits plates, recolors parts, renders previews. |
-| `live/sprite/cad_worker.py` | Parametric CAD worker (manifold3d + trimesh, sandboxed with bwrap). |
-| `live/sprite/fab_worker.py` | Shortcut designs from the Agent Snappy kit. |
-| `live/sprite/slice_hosted.py` | Hosted Orca slicer for the U1 profiles, including multiple plates and the prime tower. |
-| `live/sprite/slice_job.py` | Detached slicing job so a long slice does not block the chat. |
-| `live/sprite/glb_export.py` | Exports a revision as a GLB for the 3D viewer. |
-| `live/sprite/stt_worker.py` | Offline Whisper speech-to-text. |
-| `live/sprite/starter-designs.json` | CAD recipes behind the starter chips. |
-| `live/sprite/slice-presets-proven/` | U1 machine, process and filament presets used by the slicer. |
-| `live/config.example.txt` | Every host-specific setting, as placeholders. |
+| `bin/agent-snappy.mjs` | CLI entrypoint (`init`, `pair`, `doctor`, `start`). |
+| `scripts/install-sprite.sh` | Provisions a Fly.io Sprite with workers, CAD kit, TTS/STT, and Snapmaker Orca. |
+| `live/config.mjs` | Unified `.env` / CLI config loader shared by bridge, doctor, and pairing. |
+| `live/pair.mjs` + `live/sprite/pair_server.py` | Short-lived, single-use device-code pairing flow. |
+| `live/doctor.mjs` | End-to-end health check across config, Sprite, model, slicer, printer, filament, and camera. |
+| `live/server.mjs` | Localhost-only Node 22 bridge serving the UI and staging attended U1 prints. |
+| `live/public/theme.js` | Theme & persona registry (default: `ugly-sweater`; see `ROADMAP.md`). |
+| `live/public/index.html` | Agent Snappy 95 Win95 UI, mustache lip-sync rig, tap-to-open 3D viewer. |
+| `live/sprite/agent_turn.py` | Conversation turn runner (Fly AI Gateway or direct OpenAI, tool routing, TTS). |
+| `live/sprite/slice_hosted.py` | Sandboxed (`bwrap`) Snapmaker Orca slicer with proven U1 presets. |
+| `judges/` | Static offline exhibition copy matching `/snappy/try`. |
 
-## Run the live bridge
-
-1. Copy `live/sprite/` to the Sprite, e.g. `/home/sprite/workshop/snappy-live/`, next to the Agent Snappy kit, Orca and the voice environment.
-2. Copy `live/config.example.txt` to a private env file and fill in the Sprite org and name, the Sprite token file path, and the U1 Moonraker URL.
-3. Start the bridge on the host:
-
-```sh
-set -a; . ./snappy.env; set +a
-PORT=8463 node live/server.mjs
-```
-
-The bridge listens on 127.0.0.1 only. Put your own private tunnel or reverse proxy in front of it. It can stage prints on the printer, so do not expose it publicly.
-
-Host-specific values are environment variables. `config.json`, `staged-u1.json`, caches, snapshots, backups, sessions and slice outputs are deliberately not included. The prepared house manifest is runtime state on the Sprite and is not committed, because it points at local artifact paths.
-
-Printing stays attended: the bridge checks the printer is idle and the filament is loaded, and shows a camera snapshot before a job is sent. A person approves every print.
-
-## judges/
-
-Static files only. No model, no printer, no Sprite, no network calls beyond its own assets.
-
-- Starter chips: Knit heart in a heart, Minecraft Esc keycap, Dapper robot in a top hat.
-- House walkthrough chip: Find the house, then type "flip it upside down", "textured PEI, gyroid, brim", "print it".
-- Tapping a model preview opens the interactive 3D viewer.
-- "Print it" ends with: "In the real workshop, this would now start the U1."
-- "Hear Snappy" plays a canned spoken greeting and never asks for the microphone.
-
-Serve the folder as `/snappy/try/`. All asset paths are relative.
+Printing always stays attended: the bridge checks that the printer is idle and filament is loaded, shows a fresh bed camera snapshot, and waits for explicit human approval before starting any print.
