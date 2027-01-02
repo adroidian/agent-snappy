@@ -82,7 +82,7 @@ async function main() {
       "Config",
       "FAIL",
       `Missing required settings: ${missing.join(", ")}`,
-      "Copy config.example to snappy.env (chmod 600) or run `npx -y github:adroidian/agent-snappy pair`."
+      "Copy config.example to snappy.env (chmod 600) or run `npx agent-snappy pair`."
     );
   }
 
@@ -183,7 +183,7 @@ async function main() {
 
   // 6, 7, 8. Printer Reachable, Filament Loaded, Camera
   if (!cfg.moonrakerUrl) {
-    const hint = "No printer configured (simulator-only mode). Set PRINTER_MOONRAKER_URL or run `npx -y github:adroidian/agent-snappy pair` to connect a Snapmaker U1.";
+    const hint = "No printer configured (simulator-only mode). Set PRINTER_MOONRAKER_URL or run `npx agent-snappy pair` to connect a Snapmaker U1.";
     add("printer", "Printer reachable", "SKIP", "PRINTER_MOONRAKER_URL not set", hint);
     add("filament", "Filament loaded", "SKIP", "No printer configured");
     add("camera", "Bed camera", "SKIP", "No printer configured");

@@ -1,5 +1,5 @@
 # Agent Snappy 95 — Workshop Configuration
-# Copy to ./snappy.env (chmod 600) or run `npx -y github:adroidian/agent-snappy pair` to generate it automatically.
+# Copy to ./snappy.env (chmod 600) or run `npx agent-snappy pair` to generate it automatically.
 # NEVER commit real tokens, API keys, or personal .env files.
 
 # ==============================================================================
@@ -38,7 +38,7 @@ AI_MODEL=
 SPRITE_ORG=
 SPRITE_NAME=
 
-# Optional Sprite HTTPS URL (filled automatically by `npx -y github:adroidian/agent-snappy pair`)
+# Optional Sprite HTTPS URL (filled automatically by `npx agent-snappy pair`)
 SPRITE_URL=
 
 # Path to the sprite CLI binary (defaults to "sprite" on PATH, or ~/.local/bin/sprite)
@@ -47,7 +47,7 @@ SPRITE_BIN=sprite
 # Path to a chmod 0600 file containing your Fly Sprites API token (outside the repo)
 SPRITE_TOKEN_FILE=
 
-# Path to the chmod 0600 pairing secret written by `npx -y github:adroidian/agent-snappy pair` (optional)
+# Path to the chmod 0600 pairing secret written by `npx agent-snappy pair` (optional)
 PAIR_SECRET_FILE=
 
 # ==============================================================================

@@ -37,3 +37,6 @@ snappy.env
 live/snappy.env
 pair.secret
 live/pair.secret
+
+# npm package tarballs
+*.tgz

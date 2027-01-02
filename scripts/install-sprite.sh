@@ -137,7 +137,19 @@ fi
 SPRITE_URL="$("${SPRITE_BIN}" info -o "${SPRITE_ORG}" -s "${SPRITE_NAME}" 2>/dev/null | awk '/^URL:/ {print $2}' || true)"
 
 echo "==> [2/6] Pushing Snappy workers and CAD kit to ${INSTALL_ROOT}..."
+# Use the installed package files, regardless of the caller's working directory.
+ROOT_PY=()
+for source_file in "${REPO_ROOT}"/*.py; do
+  if [[ -f "${source_file}" ]]; then ROOT_PY+=("${source_file##*/}"); fi
+done
 tar -C "${REPO_ROOT}" -czf - \
+  --exclude='*.env' \
+  --exclude='*.env.*' \
+  --exclude='.env*' \
+  --exclude='*.pem' \
+  --exclude='*.key' \
+  --exclude='*.secret' \
+  --exclude='*.token' \
   --exclude='__pycache__' \
   --exclude='*.pyc' \
   --exclude='.venv' \
@@ -145,13 +157,14 @@ tar -C "${REPO_ROOT}" -czf - \
   live/sprite \
   requirements.txt \
   recipes/first_snow/requirements.txt \
-  *.py \
+  "${ROOT_PY[@]}" \
   printer \
   slicer \
   recipes/first_snow/generate.py \
   recipes/first_snow/card_geometry.py \
   recipes/first_snow/geometry.cjs \
   recipes/first_snow/assets \
+  recipes/first_rain/generate.py \
   | "${SPRITE_BIN}" exec --stdin -o "${SPRITE_ORG}" -s "${SPRITE_NAME}" --env "INSTALL_ROOT=${INSTALL_ROOT}" -- bash -lc '
     set -euo pipefail
     mkdir -p "${INSTALL_ROOT}/snappy" "${INSTALL_ROOT}/snappy-live" "${INSTALL_ROOT}/snappy-workspace" "${INSTALL_ROOT}/print-handoff"
@@ -299,6 +312,6 @@ fi
 
 echo ""
 echo "Sprite '${SPRITE_NAME}' is provisioned! Next steps:"
-echo "  1. Run: npx -y github:adroidian/agent-snappy pair --org ${SPRITE_ORG} --sprite ${SPRITE_NAME}"
-echo "  2. Run: npx -y github:adroidian/agent-snappy doctor"
-echo "  3. Run: npx -y github:adroidian/agent-snappy start"
+echo "  1. Run: npx agent-snappy pair --org ${SPRITE_ORG} --sprite ${SPRITE_NAME}"
+echo "  2. Run: npx agent-snappy doctor"
+echo "  3. Run: npx agent-snappy start"

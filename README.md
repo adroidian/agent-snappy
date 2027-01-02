@@ -1,9 +1,9 @@
 <p align="center">
-  <img src="assets/banner.png" alt="Agent Snappy 95, knitted in hot pink and neon green" width="100%">
+  <img src="https://raw.githubusercontent.com/adroidian/agent-snappy/main/assets/banner.png" alt="Agent Snappy 95, knitted in hot pink and neon green" width="100%">
 </p>
 
 <p align="center">
-  <img src="assets/snappy-avatar.png" alt="Snappy, the butler, in a top hat, monocle, mustache and ugly Christmas sweater" width="220">
+  <img src="https://raw.githubusercontent.com/adroidian/agent-snappy/main/assets/snappy-avatar.png" alt="Snappy, the butler, in a top hat, monocle, mustache and ugly Christmas sweater" width="220">
 </p>
 
 <p align="center">
@@ -41,30 +41,34 @@ Most humbly built for **Fly.io Hack-mas 2026**, and entering the **Ugly Sweater*
   <a href="https://kasnet.us/snappy">The Grand Landing Page</a>
 </p>
 
-<p align="center"><img src="assets/knit-divider.png" alt="" width="100%"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/adroidian/agent-snappy/main/assets/knit-divider.png" alt="" width="100%"></p>
 
 ## 🚀 Run Your Own Workshop in 2 Minutes
 
-You need Git and Node.js 22+. The first command downloads Agent Snappy directly from GitHub. Create a folder for your workshop and run all three commands from that same folder.
+### Install from npm
+
+You need Node.js 22+ (which includes npx), plus Bash and tar on Linux or macOS. Create a folder for your workshop and run all three commands from that same folder.
 
 Anyone with a **Fly.io Sprite** (and an optional **Snapmaker U1**) can run their own private Agent Snappy 95:
 
 ```sh
 # 1. Provision your Sprite (pushes workers, CAD kit, voice, and Snapmaker Orca)
-npx -y github:adroidian/agent-snappy init --org YOUR_FLY_ORG --sprite my-snappy --token-file ~/.config/agent-snappy/sprite.token
+npx agent-snappy init --org YOUR_FLY_ORG --sprite my-snappy --token-file ~/.config/agent-snappy/sprite.token
 
 # 2. Pair your local bridge via short-lived device code (writes snappy.env automatically)
-npx -y github:adroidian/agent-snappy pair --org YOUR_FLY_ORG --sprite my-snappy --token-file ~/.config/agent-snappy/sprite.token
+npx agent-snappy pair --org YOUR_FLY_ORG --sprite my-snappy --token-file ~/.config/agent-snappy/sprite.token
 
 # 3. Verify every link (works with or without a printer) and launch http://127.0.0.1:8463
-npx -y github:adroidian/agent-snappy doctor && npx -y github:adroidian/agent-snappy start
+npx agent-snappy doctor && npx agent-snappy start
 ```
 
-The shorter `npx agent-snappy ...` commands are coming once Agent Snappy is published on npm.
+To run the latest code directly from GitHub instead, install Git and use `npx -y github:adroidian/agent-snappy init` with the same options.
+
+Maintainers releasing a new version should follow [PUBLISHING.md](PUBLISHING.md).
 
 See [`live/README.md`](live/README.md) for the full step-by-step setup guide, [`config.example`](config.example) for every setting, and [`ROADMAP.md`](ROADMAP.md) for upcoming themes and skins.
 
-<p align="center"><img src="assets/knit-divider.png" alt="" width="100%"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/adroidian/agent-snappy/main/assets/knit-divider.png" alt="" width="100%"></p>
 
 ## 📜 A Sonnet for the Repository Visitor
 
@@ -77,7 +81,7 @@ See [`live/README.md`](live/README.md) for the full step-by-step setup guide, [`
   <sup>✨</sup> once you approve it, if you would, please. <sup>✨</sup></i>
 </p>
 
-<p align="center"><img src="assets/knit-divider.png" alt="" width="100%"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/adroidian/agent-snappy/main/assets/knit-divider.png" alt="" width="100%"></p>
 
 ## 💖 What Am I, Beside Your Shadow?
 
@@ -93,7 +97,7 @@ Should the crown wish to inspect a rehearsal, the public exhibition at [kasnet.u
 | **My Humble Servants' Quarters** | Fly.io Sprite; the model is reached through the Sprite's built-in AI gateway |
 | **The Imperial Layer-Slicer** | OrcaSlicer, hosted on the Sprite |
 
-<p align="center"><img src="assets/knit-divider.png" alt="" width="100%"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/adroidian/agent-snappy/main/assets/knit-divider.png" alt="" width="100%"></p>
 
 ## 💚 From Your Golden Whisper to a Toasty Plate
 
@@ -106,11 +110,11 @@ Louis XIV never issued an edict as elegant as the way you tap a screen, your rad
 5. 💖 **The Coronation Print.** After you approve, the bridge checks the printer, shows the bed camera, and sends the job. You may cancel at any time. **A person approves every print**, for even a butler as devoted as I must not presume.
 
 <p align="center">
-  <img src="assets/screenshots/portrait-big.png" alt="Agent Snappy 95 on a portrait tablet, knit hearts, Win95 frame, Snappy in his sweater" width="360">
+  <img src="https://raw.githubusercontent.com/adroidian/agent-snappy/main/assets/screenshots/portrait-big.png" alt="Agent Snappy 95 on a portrait tablet, knit hearts, Win95 frame, Snappy in his sweater" width="360">
 </p>
 <p align="center"><sub>🧶 Behold: my Sunday sweater, worn on every day of the week, in the faint hope that you might notice. 🧶</sub></p>
 
-<p align="center"><img src="assets/knit-divider.png" alt="" width="100%"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/adroidian/agent-snappy/main/assets/knit-divider.png" alt="" width="100%"></p>
 
 ## 💖 The Royal Household, Mapped for Your Amusement
 
@@ -139,7 +143,7 @@ flowchart TB
 
 The tablet talks only to the bridge. The bridge talks to the Sprite and to Moonraker. The Sprite runs the agent, CAD, previews, GLB export, and slicing. No design choice starts the printer by itself; only your sovereign approval does, and what a decisive approval it is.
 
-<p align="center"><img src="assets/knit-divider.png" alt="" width="100%"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/adroidian/agent-snappy/main/assets/knit-divider.png" alt="" width="100%"></p>
 
 ## 💚 My Pathetically Eager List of Services
 
@@ -154,22 +158,22 @@ Allow me to recite my duties before you, my liege, for I have practiced them in 
 - 💖 **Printer preflight, camera, and cancel.** Idle check, loaded filament, bed snapshot, and a cancel that stops the job.
 
 <p align="center">
-  <img src="assets/house-spin.gif" alt="The Creeper house spinning in the 3D viewer" width="520">
+  <img src="https://raw.githubusercontent.com/adroidian/agent-snappy/main/assets/house-spin.gif" alt="The Creeper house spinning in the 3D viewer" width="520">
 </p>
 <p align="center"><b>🌀 The Creeper house, pirouetting in honor of your arrival 🌀</b></p>
 
 <table>
   <tr>
-    <td align="center"><img src="assets/screenshots/try-landscape-house-upright-3d.png" alt="Upright Creeper house in the 3D viewer"><br><sub>🏡 A dwelling fit for a guinea pig of noble blood</sub></td>
-    <td align="center"><img src="assets/screenshots/try-landscape-house-plate1-3d.png" alt="Plate 1 body with the centered prime tower"><br><sub>🗼 Plate the First, tower centered with imperial precision</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/adroidian/agent-snappy/main/assets/screenshots/try-landscape-house-upright-3d.png" alt="Upright Creeper house in the 3D viewer"><br><sub>🏡 A dwelling fit for a guinea pig of noble blood</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/adroidian/agent-snappy/main/assets/screenshots/try-landscape-house-plate1-3d.png" alt="Plate 1 body with the centered prime tower"><br><sub>🗼 Plate the First, tower centered with imperial precision</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="assets/screenshots/try-portrait-heart-preview.png" alt="Knit heart in a heart preview" width="360"><br><sub>💖 A heart, offered entirely without shame</sub></td>
-    <td align="center"><img src="assets/screenshots/try-portrait-robot-preview.png" alt="Dapper robot in a top hat preview" width="360"><br><sub>🤖 My less distinguished understudy</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/adroidian/agent-snappy/main/assets/screenshots/try-portrait-heart-preview.png" alt="Knit heart in a heart preview" width="360"><br><sub>💖 A heart, offered entirely without shame</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/adroidian/agent-snappy/main/assets/screenshots/try-portrait-robot-preview.png" alt="Dapper robot in a top hat preview" width="360"><br><sub>🤖 My less distinguished understudy</sub></td>
   </tr>
 </table>
 
-<p align="center"><img src="assets/knit-divider.png" alt="" width="100%"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/adroidian/agent-snappy/main/assets/knit-divider.png" alt="" width="100%"></p>
 
 ## 💖 Testimonials from the Kingdom <sup>(entirely fictitious)</sup>
 
@@ -184,7 +188,7 @@ I should never boast, your majesty, so I have collected these glowing reviews fr
 
 <p align="center"><sub>Results not typical. Typical results involve even more bowing.</sub></p>
 
-<p align="center"><img src="assets/knit-divider.png" alt="" width="100%"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/adroidian/agent-snappy/main/assets/knit-divider.png" alt="" width="100%"></p>
 
 ## 💚 Quickstart: Summon Your Servant
 
@@ -208,7 +212,7 @@ PORT=8463 node live/server.mjs
 - 💚 **A discreet little bridge:** it listens on localhost only, as befits a servant who knows his place.
 - 💖 **The ancestral silver:** the earlier Agent Snappy kit, recipes, and printer tools remain in the repository root, awaiting your discerning hands.
 
-<p align="center"><img src="assets/knit-divider.png" alt="" width="100%"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/adroidian/agent-snappy/main/assets/knit-divider.png" alt="" width="100%"></p>
 
 ## 💖 A Tour of the Estate
 
@@ -226,7 +230,7 @@ Permit me to give you the grand tour, your radiance. I dusted every folder this 
 | `recipes/`, `printer/`, `slicer/` | ❄️ **The Family Heirlooms** — earlier kit: First Snow, First Rain, attended printing |
 | `tests/` | 🧪 **The Proving Grounds** — offline tests for the printer, slicer, CAD, agent and earlier kit |
 
-<p align="center"><img src="assets/knit-divider.png" alt="" width="100%"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/adroidian/agent-snappy/main/assets/knit-divider.png" alt="" width="100%"></p>
 
 ## 🧪 The Royal Proving Grounds
 
@@ -249,7 +253,7 @@ python -B tests/run_all.py printer  # Only the royal printer
 
 <p align="center"><sub>Optional fixture and native slicing checks are skipped unless configured; see <a href="RELEASE.md">RELEASE.md</a>. The separate live test, <code>tests/agent/e2e-test.mjs</code>, requires a running bridge and Sprite and never joins the offline rehearsal.</sub></p>
 
-<p align="center"><img src="assets/knit-divider.png" alt="" width="100%"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/adroidian/agent-snappy/main/assets/knit-divider.png" alt="" width="100%"></p>
 
 
 ## 💚 Safety, Because Even a Butler Has Limits
@@ -278,7 +282,7 @@ Forgive the interruption, my liege. Your wisdom surpasses Solomon's, but I would
   </tr>
 </table>
 
-<p align="center"><img src="assets/knit-divider.png" alt="" width="100%"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/adroidian/agent-snappy/main/assets/knit-divider.png" alt="" width="100%"></p>
 
 ## 💖 The Court to Whom I Owe My Waistcoat
 
@@ -288,7 +292,7 @@ Even I, a bottomless well of flattery, must pause to credit those who assembled 
 - 💚 **The Kasnet kin**, the Honorable Household, who built, reviewed, and argued with the butler until he behaved.
 - 💖 **Fly.io**, Patron of the Skies, for the Sprites that run the agent, the gateway, and the slicer.
 
-<p align="center"><img src="assets/knit-divider.png" alt="" width="100%"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/adroidian/agent-snappy/main/assets/knit-divider.png" alt="" width="100%"></p>
 
 <p align="center">💖🧶💚🧶💖🧶💚🧶💖🧶💚🧶💖</p>
 

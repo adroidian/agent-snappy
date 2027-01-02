@@ -222,7 +222,7 @@ class TestDoctorPrinter(unittest.TestCase):
         for name in ("README.md", "live/README.md"):
             text = (ROOT / name).read_text(encoding="utf-8")
             for cmd in ("init", "pair", "doctor", "start"):
-                self.assertIn("npx -y github:adroidian/agent-snappy " + cmd, text)
+                self.assertIn("npx agent-snappy " + cmd, text)
         self.assertIn("## Printer Troubleshooting", (ROOT / "live/README.md").read_text(encoding="utf-8"))
 
     def run_doctor_against(self, mode):

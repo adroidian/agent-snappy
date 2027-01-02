@@ -4,7 +4,7 @@ Good heavens, sire — welcome to the servants' quarters! Whether you own a **Sn
 
 ## Prerequisites
 
-1. **Node.js 22+** and **Git** on your local machine (Node runs the bridge; npx uses Git to download this repository).
+1. **Node.js 22+**, **Bash** and **tar** on your local Linux or macOS machine. Git is only needed if you install directly from GitHub.
 2. **Fly.io Sprites CLI** (`sprite`) installed and logged in (`sprite login`), plus a Fly Sprites API token saved to a private `chmod 600` file outside the repo (e.g. `~/.config/agent-snappy/sprite.token`).
 3. **One AI backend**:
    - **Option A (Recommended):** A Fly Sprites OpenAI AI Gateway connector ID, **or**
@@ -17,12 +17,12 @@ Good heavens, sire — welcome to the servants' quarters! Whether you own a **Sn
 
 Create a folder for your workshop (for example `mkdir -p ~/snappy && cd ~/snappy`) and run every command below from that folder. Pairing saves your private `snappy.env` there.
 
-The shorter `npx agent-snappy ...` commands are coming once Agent Snappy is published on npm.
+To use the latest code directly from GitHub instead, install Git and replace `npx agent-snappy` with `npx -y github:adroidian/agent-snappy`.
 
 ### Step 1 — Provision your Sprite
 
 ```sh
-npx -y github:adroidian/agent-snappy init \
+npx agent-snappy init \
   --org YOUR_FLY_ORG \
   --sprite my-snappy-workshop \
   --token-file ~/.config/agent-snappy/sprite.token
@@ -46,7 +46,7 @@ This creates your Sprite (or reuses an existing one), pushes the Snappy workers 
 ### Step 2 — Pair your local bridge (device-code flow)
 
 ```sh
-npx -y github:adroidian/agent-snappy pair \
+npx agent-snappy pair \
   --org YOUR_FLY_ORG \
   --sprite my-snappy-workshop \
   --token-file ~/.config/agent-snappy/sprite.token
@@ -71,7 +71,7 @@ The Sprite and bridge exchange a fresh random secret (saved `chmod 600` as `pair
 ### Step 3 — Verify with `doctor`
 
 ```sh
-npx -y github:adroidian/agent-snappy doctor
+npx agent-snappy doctor
 ```
 
 **Expected output (without a printer configured):**
@@ -84,7 +84,7 @@ Agent Snappy 95 — Workshop Doctor
 [PASS] Model reply: mode=fly-gateway-connection model=gpt-6.2-sol (1400 ms) reply="ready"
 [PASS] Slicer present: bwrap + Snapmaker Orca + presets verified (/home/sprite/workshop/orca)
 [SKIP] Printer reachable: PRINTER_MOONRAKER_URL not set
-       Hint: No printer configured (simulator-only mode). Set PRINTER_MOONRAKER_URL or run `npx -y github:adroidian/agent-snappy pair` to connect a Snapmaker U1.
+       Hint: No printer configured (simulator-only mode). Set PRINTER_MOONRAKER_URL or run `npx agent-snappy pair` to connect a Snapmaker U1.
 [SKIP] Filament loaded: No printer configured
 [SKIP] Bed camera: No printer configured
 ---------------------------------
@@ -96,7 +96,7 @@ When `PRINTER_MOONRAKER_URL` is set, `doctor` also checks that the U1 is reachab
 ### Step 4 — Start the local workshop bridge
 
 ```sh
-npx -y github:adroidian/agent-snappy start
+npx agent-snappy start
 # or, from a cloned repository: npm start
 ```
 
@@ -114,8 +114,8 @@ If you prefer a hand-managed env file instead of device-code pairing:
 curl -fsSL https://raw.githubusercontent.com/adroidian/agent-snappy/main/config.example -o snappy.env
 chmod 600 snappy.env
 # Edit snappy.env (see inline comments for every key)
-npx -y github:adroidian/agent-snappy doctor --config ./snappy.env
-npx -y github:adroidian/agent-snappy start --config ./snappy.env
+npx agent-snappy doctor --config ./snappy.env
+npx agent-snappy start --config ./snappy.env
 ```
 
 Every setting is documented in `config.example` (and `live/config.example.txt`).
@@ -124,7 +124,7 @@ Every setting is documented in `config.example` (and `live/config.example.txt`).
 
 ## Printer Troubleshooting
 
-Run these checks on the computer that runs the bridge, then run `npx -y github:adroidian/agent-snappy doctor` again.
+Run these checks on the computer that runs the bridge, then run `npx agent-snappy doctor` again.
 
 | Problem | What to do |
 | --- | --- |
@@ -154,7 +154,7 @@ Summarize usage by day and month (UTC), with an estimated cost:
 python3 /home/sprite/workshop/snappy-live/usage_log.py
 python3 /home/sprite/workshop/snappy-live/usage_log.py --json --prices prices.json
 # From a checkout, against a copied log
-npx -y github:adroidian/agent-snappy usage --file ./usage.jsonl
+npx agent-snappy usage --file ./usage.jsonl
 ```
 
 Costs are estimates from the price table, not a bill.
