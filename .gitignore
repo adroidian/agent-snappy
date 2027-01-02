@@ -29,3 +29,11 @@ live/**/e2e-evidence.json
 !live/sprite/slice-presets-proven/*.json
 !live/public/manifest.webmanifest
 !judges/assets/models/*.glb
+
+# Portable install & pairing config
+!package.json
+!config.example
+snappy.env
+live/snappy.env
+pair.secret
+live/pair.secret

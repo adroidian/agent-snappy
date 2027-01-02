@@ -43,6 +43,25 @@ Most humbly built for **Fly.io Hack-mas 2026**, and entering the **Ugly Sweater*
 
 <p align="center"><img src="assets/knit-divider.png" alt="" width="100%"></p>
 
+## 🚀 Run Your Own Workshop in 2 Minutes
+
+Anyone with a **Fly.io Sprite** (and an optional **Snapmaker U1**) can run their own private Agent Snappy 95:
+
+```sh
+# 1. Provision your Sprite (pushes workers, CAD kit, voice, and Snapmaker Orca)
+npx agent-snappy init --org YOUR_FLY_ORG --sprite my-snappy --token-file ~/.config/agent-snappy/sprite.token
+
+# 2. Pair your local bridge via short-lived device code (writes snappy.env automatically)
+npx agent-snappy pair --org YOUR_FLY_ORG --sprite my-snappy --token-file ~/.config/agent-snappy/sprite.token
+
+# 3. Verify every link (works with or without a printer) and launch http://127.0.0.1:8463
+npx agent-snappy doctor && npm start
+```
+
+See [`live/README.md`](live/README.md) for the full step-by-step setup guide, [`config.example`](config.example) for every setting, and [`ROADMAP.md`](ROADMAP.md) for upcoming themes and skins.
+
+<p align="center"><img src="assets/knit-divider.png" alt="" width="100%"></p>
+
 ## 📜 A Sonnet for the Repository Visitor
 
 <p align="center">

@@ -1,0 +1,78 @@
+# Agent Snappy 95 — Workshop Configuration
+# Copy to ./snappy.env (chmod 600) or run `npx agent-snappy pair` to generate it automatically.
+# NEVER commit real tokens, API keys, or personal .env files.
+
+# ==============================================================================
+# 1. Household & Persona
+# ==============================================================================
+# Name Snappy flatters in conversation. Leave blank for a generic "sire".
+OWNER_NAME=
+
+# Spoken voice (edge-tts neural voice name and speaking rate)
+VOICE_NAME=en-GB-ThomasNeural
+VOICE_RATE=-9%
+
+# UI skin (default: ugly-sweater). See ROADMAP.md for upcoming themes.
+SNAPPY_THEME=ugly-sweater
+
+# ==============================================================================
+# 2. AI Model Endpoint (choose ONE mode)
+# ==============================================================================
+# Mode A: Fly Sprites AI Gateway (recommended when running on Fly Sprites)
+#   Set AI_GATEWAY_CONNECTION to your Sprite OpenAI connector ID, OR set a full AI_GATEWAY_URL.
+AI_GATEWAY_CONNECTION=
+AI_GATEWAY_URL=
+
+# Mode B: Direct OpenAI (or OpenAI-compatible Responses API)
+#   Set OPENAI_API_KEY (keep this file mode 0600) and optional OPENAI_BASE_URL.
+OPENAI_API_KEY=
+OPENAI_BASE_URL=https://api.openai.com/v1
+
+# Model name (defaults to gpt-6.2-sol for Fly AI Gateway, or gpt-4o-mini for direct OpenAI)
+AI_MODEL=
+
+# ==============================================================================
+# 3. Fly.io Sprite Connection
+# ==============================================================================
+# Your Fly Sprites organization slug and Sprite name
+SPRITE_ORG=
+SPRITE_NAME=
+
+# Optional Sprite HTTPS URL (filled automatically by `npx agent-snappy pair`)
+SPRITE_URL=
+
+# Path to the sprite CLI binary (defaults to "sprite" on PATH, or ~/.local/bin/sprite)
+SPRITE_BIN=sprite
+
+# Path to a chmod 0600 file containing your Fly Sprites API token (outside the repo)
+SPRITE_TOKEN_FILE=
+
+# Path to the chmod 0600 pairing secret written by `npx agent-snappy pair` (optional)
+PAIR_SECRET_FILE=
+
+# ==============================================================================
+# 4. Snapmaker U1 Printer (optional — leave blank for simulator-only mode)
+# ==============================================================================
+# Moonraker base URL on your LAN, e.g. http://192.168.1.50 or http://snapmaker-u1.local
+PRINTER_MOONRAKER_URL=
+
+# Optional fallback filament slots when no printer is connected (slot:material:color)
+# Example: 1:PLA:White,2:PLA:Black,3:PLA:Pink,4:PLA:Green
+FILAMENT_SLOTS=1:PLA:White,2:PLA:Black,3:PLA:Pink,4:PLA:Green
+
+# ==============================================================================
+# 5. Local Bridge & Sprite Worker Paths (defaults match scripts/install-sprite.sh)
+# ==============================================================================
+PORT=8463
+SNAPPY_WORKSPACE_DIR=./live/workspace
+SNAPPY_SPRITE_WORKSPACE=/home/sprite/workshop/snappy-workspace
+SNAPPY_SPRITE_PYTHON=python3
+SNAPPY_LIVE_ROOT=/home/sprite/workshop/snappy-live
+SNAPPY_KIT_DIR=/home/sprite/workshop/snappy
+SNAPPY_KIT_PYTHON=/home/sprite/workshop/snappy/.venv/bin/python
+SNAPPY_VOICE_PYTHON=/home/sprite/workshop/voice/.venv/bin/python
+SNAPPY_VOICE_DEPS=/home/sprite/workshop/voice-deps/site
+SNAPPY_ORCA_DIR=/home/sprite/workshop/orca
+SNAPPY_BWRAP=/usr/bin/bwrap
+SNAPPY_HANDOFF_DIR=/home/sprite/workshop/print-handoff
+SNAPPY_STT_MODEL_DIR=/home/sprite/workshop/voice/models/faster-whisper-base

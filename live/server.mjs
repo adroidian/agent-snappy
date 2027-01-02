@@ -4,24 +4,37 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { resolveConfig, parseCliArgs, buildSpriteEnvVars, formatSpriteExecEnv } from "./config.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const { flags: CLI_FLAGS } = parseCliArgs();
+if (CLI_FLAGS.help || CLI_FLAGS.h) {
+  console.log("Usage: node live/server.mjs [--config path/to/snappy.env] [--port 8463] [--pair]");
+  process.exit(0);
+}
+if (CLI_FLAGS.pair) {
+  const { spawnSync } = await import("node:child_process");
+  const p = spawnSync(process.execPath, [path.join(__dirname, "pair.mjs"), ...process.argv.slice(2).filter((a) => a !== "--pair")], { stdio: "inherit" });
+  if (p.status !== 0) process.exit(p.status ?? 1);
+}
+const CFG = resolveConfig({ configPath: typeof CLI_FLAGS.config === "string" ? CLI_FLAGS.config : undefined });
+
 const PUBLIC_DIR = path.join(__dirname, "public");
 const SNAPSHOT_DIR = path.join(__dirname, "snapshots");
-// Deployment settings come from the environment; see live/config.example.txt.
-const WORKSPACE_DIR = process.env.SNAPPY_WORKSPACE_DIR || path.join(__dirname, "workspace");
-const SPRITE_WORKSPACE = process.env.SNAPPY_SPRITE_WORKSPACE || "/home/sprite/workshop/snappy-workspace";
+const WORKSPACE_DIR = CFG.workspaceDir;
+const SPRITE_WORKSPACE = CFG.spriteWorkspace;
 const CONFIG_PATH = path.join(__dirname, "config.json");
-const TOKEN_PATH = process.env.SNAPPY_SPRITE_TOKEN_FILE || path.join(__dirname, "sprite.token");
-const SPRITE_BIN = process.env.SNAPPY_SPRITE_BIN || "sprite";
-const PORT = Number(process.env.PORT || 8463);
-const SPRITE_ORG = process.env.SNAPPY_SPRITE_ORG || "";
-const SPRITE_NAME = process.env.SNAPPY_SPRITE_NAME || "";
-const SPRITE_PYTHON = process.env.SNAPPY_SPRITE_PYTHON || "python3";
-const SPRITE_AGENT_TURN = process.env.SNAPPY_SPRITE_AGENT_TURN || "/home/sprite/workshop/snappy-live/agent_turn.py";
-const SPRITE_GLB_EXPORT = process.env.SNAPPY_SPRITE_GLB_EXPORT || "/home/sprite/workshop/snappy-live/glb_export.py";
-const SPRITE_KIT_PYTHON = process.env.SNAPPY_KIT_PYTHON || "/home/sprite/workshop/snappy/.venv/bin/python";
-const SPRITE_HANDOFF_DIR = process.env.SNAPPY_SPRITE_HANDOFF_DIR || "/home/sprite/workshop/print-handoff";
+const TOKEN_PATH = CFG.spriteTokenFile;
+const SPRITE_BIN = CFG.spriteBin;
+const PORT = Number(CLI_FLAGS.port || CFG.port || 8463);
+const SPRITE_ORG = CFG.spriteOrg;
+const SPRITE_NAME = CFG.spriteName;
+const SPRITE_PYTHON = CFG.spritePython;
+const SPRITE_AGENT_TURN = CFG.spriteAgentTurn;
+const SPRITE_GLB_EXPORT = CFG.spriteGlbExport;
+const SPRITE_KIT_PYTHON = CFG.spriteKitPython;
+const SPRITE_HANDOFF_DIR = CFG.spriteHandoffDir;
+const SPRITE_EXEC_ENV = formatSpriteExecEnv(buildSpriteEnvVars(CFG));
 const HOST = "127.0.0.1";
 const ALLOWED_EXT = new Set([".stl", ".3mf", ".obj", ".step", ".stp"]);
 
@@ -29,8 +42,12 @@ fs.mkdirSync(SNAPSHOT_DIR, { recursive: true });
 fs.mkdirSync(WORKSPACE_DIR, { recursive: true });
 
 function loadConfig() {
-  try { return JSON.parse(fs.readFileSync(CONFIG_PATH, "utf8")); }
-  catch { return { print_target: "u1_local", moonraker_url: process.env.SNAPPY_MOONRAKER_URL || "" }; }
+  try {
+    const j = JSON.parse(fs.readFileSync(CONFIG_PATH, "utf8"));
+    return { print_target: j.print_target || CFG.printTarget, moonraker_url: j.moonraker_url || CFG.moonrakerUrl };
+  } catch {
+    return { print_target: CFG.printTarget, moonraker_url: CFG.moonrakerUrl };
+  }
 }
 
 function readToken() { return fs.readFileSync(TOKEN_PATH, "utf8").trim(); }
@@ -82,6 +99,20 @@ async function syncWorkspaceToSprite() {
 
 let cachedSlots = { at: 0, data: null };
 async function queryMoonrakerSlots(baseUrl, bypassCache = false) {
+  if (!baseUrl) {
+    const fallbackSlots = CFG.filamentSlots.length ? CFG.filamentSlots : [
+      { slot: 1, loaded: true, type: "PLA", color_hex: null, vendor: "unconfigured" },
+    ];
+    return {
+      reachable: false,
+      unconfigured: true,
+      url: "",
+      webhooks_state: "unconfigured",
+      print_state: "simulator",
+      loaded_slots: fallbackSlots.filter((s) => s.loaded).map((s) => s.slot),
+      slots: fallbackSlots,
+    };
+  }
   const now = Date.now();
   if (!bypassCache && cachedSlots.data && now - cachedSlots.at < 10000) return cachedSlots.data;
   try {
@@ -545,10 +576,10 @@ async function cancelU1(baseUrl, dryRun = false) {
 function runSpriteAgent(payload) {
   return new Promise((resolve, reject) => {
     const token = readToken();
-    const child = spawn(SPRITE_BIN, [
-      "exec", "--stdin", "-o", SPRITE_ORG, "-s", SPRITE_NAME, "--",
-      SPRITE_PYTHON, SPRITE_AGENT_TURN,
-    ], { env: { ...process.env, SPRITE_TOKEN: token }, stdio: ["pipe", "pipe", "pipe"] });
+    const execArgs = ["exec", "--stdin", "-o", SPRITE_ORG, "-s", SPRITE_NAME];
+    if (SPRITE_EXEC_ENV) execArgs.push("--env", SPRITE_EXEC_ENV);
+    execArgs.push("--", SPRITE_PYTHON, SPRITE_AGENT_TURN);
+    const child = spawn(SPRITE_BIN, execArgs, { env: { ...process.env, SPRITE_TOKEN: token }, stdio: ["pipe", "pipe", "pipe"] });
     let stdout = "", stderr = "";
     const timer = setTimeout(() => { child.kill("SIGKILL"); reject(new Error("Sprite turn timed out after 240s")); }, 240000);
     child.stdout.on("data", (d) => { stdout += d.toString("utf8"); });
@@ -594,11 +625,15 @@ const server = http.createServer(async (req, res) => {
       const slots = await queryMoonrakerSlots(baseUrl);
       const wsFiles = fs.readdirSync(WORKSPACE_DIR).filter((f) => ALLOWED_EXT.has(path.extname(f).toLowerCase()));
       return sendJson(res, 200, {
-        ok: true, service: "agent-snappy-live", sprite: SPRITE_NAME, model: "gpt-6.2-sol",
+        ok: true, service: "agent-snappy-live", sprite: SPRITE_NAME, model: CFG.aiModel, theme: CFG.theme, owner: CFG.ownerName || "sire",
         slicing: "hosted on Sprite (bwrap --ro-bind /proc), proven U1 profile",
         print_target: cfg.print_target || "u1_local",
         workspace_dir: WORKSPACE_DIR, workspace_files: wsFiles, printer_slots: slots,
       });
+    }
+
+    if (req.method === "GET" && url.pathname === "/api/theme") {
+      return sendJson(res, 200, { ok: true, theme: CFG.theme, owner: CFG.ownerName || "sire" });
     }
 
     if (req.method === "GET" && url.pathname.startsWith("/api/turn-progress/")) {

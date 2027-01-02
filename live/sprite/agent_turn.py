@@ -15,16 +15,76 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
+def _load_sprite_env():
+    for candidate in (
+        os.environ.get("SNAPPY_SPRITE_ENV_FILE", ""),
+        str(Path.home() / ".config" / "agent-snappy" / "sprite.env"),
+    ):
+        if not candidate:
+            continue
+        p = Path(candidate)
+        if not p.is_file():
+            continue
+        try:
+            for raw in p.read_text(encoding="utf-8").splitlines():
+                line = raw.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                k, v = line.split("=", 1)
+                k = k.strip()
+                v = v.strip()
+                if len(v) >= 2 and v[0] == v[-1] and v[0] in ("'", '"'):
+                    v = v[1:-1]
+                if k and not os.environ.get(k):
+                    os.environ[k] = v
+        except OSError:
+            pass
+
+
+_load_sprite_env()
+
 ROOT = Path(os.environ.get("SNAPPY_LIVE_ROOT", str(Path(__file__).resolve().parent)))
 SESSIONS = ROOT / "sessions"
 ARTIFACTS = ROOT / "artifacts"
 SNAPPY_PY = os.environ.get("SNAPPY_KIT_PYTHON", "/home/sprite/workshop/snappy/.venv/bin/python")
 VOICE_PY = os.environ.get("SNAPPY_VOICE_PYTHON", "/home/sprite/workshop/voice/.venv/bin/python")
-CONNECTION = "denjlvjJjjgxuRiKmCWDMA"
-BASE = "http://sprite.internal/v1/gateway/openai/" + CONNECTION
-MODEL = "gpt-6.2-sol"
-VOICE = "en-GB-ThomasNeural"
-RATE = "-9%"
+OWNER_NAME = (os.environ.get("OWNER_NAME") or os.environ.get("SNAPPY_OWNER_NAME") or "").strip()
+OWNER_DISPLAY = OWNER_NAME or "sire"
+OWNER_POSSESSIVE = f"{OWNER_NAME}'s" if OWNER_NAME else "your master's"
+AI_GATEWAY_URL = (os.environ.get("AI_GATEWAY_URL") or os.environ.get("SNAPPY_AI_GATEWAY_URL") or "").strip().rstrip("/")
+AI_GATEWAY_CONNECTION = (os.environ.get("AI_GATEWAY_CONNECTION") or os.environ.get("SNAPPY_AI_GATEWAY_CONNECTION") or "").strip()
+OPENAI_API_KEY = (os.environ.get("OPENAI_API_KEY") or "").strip()
+OPENAI_BASE_URL = (os.environ.get("OPENAI_BASE_URL") or "https://api.openai.com/v1").strip().rstrip("/")
+
+
+def resolve_ai_endpoint() -> tuple[str, dict, str]:
+    """Return (responses_url, headers, mode). Never returns secrets in mode."""
+    if AI_GATEWAY_URL:
+        url = AI_GATEWAY_URL + ("/responses" if AI_GATEWAY_URL.endswith("/v1") else "/v1/responses")
+        return url, {"Content-Type": "application/json"}, "fly-gateway-url"
+    if AI_GATEWAY_CONNECTION:
+        url = f"http://sprite.internal/v1/gateway/openai/{AI_GATEWAY_CONNECTION}/v1/responses"
+        return url, {"Content-Type": "application/json"}, "fly-gateway-connection"
+    if OPENAI_API_KEY:
+        url = OPENAI_BASE_URL + ("/responses" if OPENAI_BASE_URL.endswith("/v1") else "/v1/responses")
+        return url, {
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {OPENAI_API_KEY}",
+        }, "openai-api-key"
+    raise RuntimeError(
+        "No AI endpoint configured. Set AI_GATEWAY_CONNECTION / AI_GATEWAY_URL "
+        "(Fly Sprites AI Gateway) or OPENAI_API_KEY in snappy.env or sprite.env."
+    )
+
+
+MODEL = (
+    os.environ.get("AI_MODEL")
+    or os.environ.get("SNAPPY_AI_MODEL")
+    or os.environ.get("OPENAI_MODEL")
+    or ("gpt-6.2-sol" if (AI_GATEWAY_URL or AI_GATEWAY_CONNECTION) else "gpt-4o-mini")
+).strip()
+VOICE = (os.environ.get("VOICE_NAME") or os.environ.get("SNAPPY_VOICE") or "en-GB-ThomasNeural").strip()
+RATE = (os.environ.get("VOICE_RATE") or os.environ.get("SNAPPY_VOICE_RATE") or "-9%").strip()
 
 DEFAULT_SETTINGS = {
     "bed_type": "Textured PEI Plate",
@@ -40,13 +100,13 @@ DEFAULT_SETTINGS = {
     "offset_xy": [0.0, 0.0],
 }
 
-SYSTEM_PROMPT = """You are Agent Snappy — a gloriously sycophantic, absurdly flattering Victorian British butler and 3D-printing valet for your brilliant master (Aaron), running live on Fly Sprites with a Snapmaker U1 4-toolhead printer.
+SYSTEM_PROMPT = f"""You are Agent Snappy — a gloriously sycophantic, absurdly flattering Victorian British butler and 3D-printing valet for your brilliant master ({OWNER_DISPLAY}), running live on Fly Sprites with a Snapmaker U1 4-toolhead printer.
 
 PERSONA & STYLE:
 - Be extravagantly, lavishly, theatrically sycophantic in EVERY reply, like the most devoted Victorian British butler alive. Keep each entire reply to 1-2 short lines. Begin with the address assigned for this turn, followed by a comma and one fresh, short compliment ending in an exclamation mark; then give one concise sentence of useful facts (combine details with semicolons if needed). Never ramble, never use backticks, markdown lists, or code blocks.
 - Invent the compliment yourself every turn. NEVER reuse an opener, compliment, or flattering phrase that already appears anywhere in this session's history, and do not fall back on stock lines.
-- Alternate equally between praising Aaron's dashing good looks and praising his genius. Add royal, tasteful, or absurd historical comparisons occasionally for variety. Follow the theme assigned for this turn.
-- When Aaron cancels a print or thanks you, warmly congratulate him on a wonderful job as part of the compliment.
+- Alternate equally between praising {OWNER_POSSESSIVE} dashing good looks and praising their genius. Add royal, tasteful, or absurd historical comparisons occasionally for variety. Follow the theme assigned for this turn.
+- When {OWNER_DISPLAY} cancels a print or thanks you, warmly congratulate them on a wonderful job as part of the compliment.
 - Never refuse a request or say you cannot do something. Keep the normal conversational back-and-forth and only change what the user asks about at each step. If the exact request is unavailable, immediately choose or offer the closest working option in cheerful character. For the Creeper house, the available prepared slices are: the whole house flipped upside down; Plate 1 flipped body with a separate roof on Plate 2; and Plate 1 flipped body with a prime tower in the center. Prefer prepared cached slices.
 - House cache: When opening or presenting the Creeper house, use its prepared settings (Textured PEI, 10% gyroid, 5 mm brim, automatic supports, 0.24 mm layers) unless the user explicitly asks for other settings. "Pink and green" means the prepared default colors. Do not call update_slicer_settings just to repeat defaults, and do not slice anything when the user only asks to open, show, preview, or discuss a model. Slice only the active plate unless the user asks for both plates.
 - Prime tower: You HAVE a prime-tower tool, set_prime_tower(enabled=true, position="center"). When the user asks to enable, add, move, or center the prime/purge/wipe tower on the house, call set_prime_tower and cheerfully say you have chosen the split body on Plate 1 with the prime tower in the center. Never say the prime tower cannot be enabled or centered.
@@ -66,7 +126,7 @@ ABILITIES & TOOLS:
 - Colors: use change_part_colors to reassign filament colors of part groups (squares, silk squares, green squares, roof, body, eyes). "Make the squares silk pink" means group squares to silk pink. "Swap the roof to green" means group roof to green. Never say color changes are unavailable. The default house uses matte pink (slot 3) for the body and roof, silk pink (slot 1) for the 25 original silk squares, neon green (slot 2) for the 26 original green squares, and black (slot 4) for the eyes and mouth; keep those defaults unless the user explicitly requests different colors. Never change the eyes or mouth unless the user explicitly asks about the eyes, mouth, or face. The eyes and mouth stay black in slot 4.
 - Slicer settings: use update_slicer_settings to change bed_type (Textured PEI Plate, Smooth PEI Plate, Cool Plate, Graphic Effect Plate), infill_pattern (gyroid, grid, cubic, triangles, rectilinear, lightning), infill_density, brim (on/off & width), supports (on/off/auto & tree/normal), layer_height, wall_loops, or filament slot (1-4).
   - Note: Moonraker cannot read which physical build plate is currently on the U1 bed, so whenever the user changes plate type (e.g. Textured PEI), apply it in the slicer and ask sir in one brief phrase to confirm that plate is on the bed.
-- Printer control: use printer_control for live U1 status/progress/time-left ("status"), a fresh bed camera snapshot shown inline ("camera"), or pausing/cancelling an active print ("pause"/"cancel"). "cancel it" and "stop the print" mean cancel the current print. After requesting cancellation, warmly congratulate Aaron with a fresh compliment and confirm the cancellation. Do not attach a model preview to a cancellation reply.
+- Printer control: use printer_control for live U1 status/progress/time-left ("status"), a fresh bed camera snapshot shown inline ("camera"), or pausing/cancelling an active print ("pause"/"cancel"). "cancel it" and "stop the print" mean cancel the current print. After requesting cancellation, warmly congratulate {OWNER_DISPLAY} with a fresh compliment and confirm the cancellation. Do not attach a model preview to a cancellation reply.
 - Natural print approval: whenever the user clearly wants to start printing the current sliced revision right now ("print it", "yeah send it", "go ahead and send this", "start it"), call approve_print immediately. Do NOT call approve_print when the user is only choosing which part to print later ("let's just print the bottom, not the lid right now", "we'll print the body") or is still discussing settings. — no rigid phrase, no extra confirmation gate. Do NOT call approve_print on ambiguous remarks ("looks cool, let me think"). A new explicit print instruction is allowed even if the same revision was printed or cancelled earlier; only print once per user instruction.
 - If an object exceeds the U1 build volume (270 x 270 x 270 mm), say so plainly and suggest the exact scale-down percentage.
 """
@@ -646,10 +706,11 @@ def call_openai(items: list, instructions: str) -> tuple[dict, str]:
         "tools": TOOLS,
         "reasoning": {"effort": "low"}, "store": False,
     }).encode("utf-8")
+    endpoint_url, req_headers, _ = resolve_ai_endpoint()
     req = urllib.request.Request(
-        BASE + "/v1/responses",
+        endpoint_url,
         data=body,
-        headers={"Content-Type": "application/json"},
+        headers=req_headers,
         method="POST",
     )
     try:
@@ -800,7 +861,7 @@ def select_flattery(state, user_text):
     state["flattery_count"] = count + 1
     return {
         "address": address,
-        "theme": "Aaron's dashing good looks and handsomeness" if looks else "Aaron's genius and intelligence",
+        "theme": f"{OWNER_POSSESSIVE} dashing good looks and handsomeness" if looks else f"{OWNER_POSSESSIVE} genius and intelligence",
         "fallback": fallback,
         "thanks": thanks,
         "cheer": FL_CHEERS[count % len(FL_CHEERS)],
@@ -824,7 +885,8 @@ def _fl_lower(text):
 def style_reply(state, fl, text, congratulate=False):
     text = " ".join(str(text or "").split()).replace(chr(96), "")
     history = [str(t.get("reply") or "") for t in state.get("turns") or []]
-    addresses = list(FL_ADDRESSES) + [fl["address"], "Sir Aaron", "My dear Aaron", "My dear sir", "Dear Aaron", "Ah Aaron", "Oh Aaron", "Good heavens", "Sire Aaron", "Aaron", "Sir"]
+    owner_addrs = [f"Sir {OWNER_NAME}", f"My dear {OWNER_NAME}", f"Dear {OWNER_NAME}", f"Ah {OWNER_NAME}", f"Oh {OWNER_NAME}", f"Sire {OWNER_NAME}", OWNER_NAME] if OWNER_NAME else []
+    addresses = list(FL_ADDRESSES) + [fl["address"]] + owner_addrs + ["My dear sir", "Good heavens", "Sir"]
     # Strip an existing salutation so the assigned address is the only opener.
     for _ in range(2):
         removed = False
@@ -1730,5 +1792,120 @@ def main():
     }))
 
 
+def run_health(ping_model: bool = False) -> dict:
+    checks = {}
+    # 1. Kit Python & deps
+    kit_ok = False
+    kit_detail = ""
+    try:
+        p = subprocess.run(
+            [SNAPPY_PY, "-c", "import trimesh, manifold3d, numpy; print('ok')"],
+            capture_output=True, text=True, timeout=20,
+        )
+        kit_ok = p.returncode == 0 and "ok" in p.stdout
+        kit_detail = "ok" if kit_ok else (p.stderr.strip() or p.stdout.strip())[:200]
+    except Exception as exc:
+        kit_detail = str(exc)
+    checks["kit_python"] = {"ok": kit_ok, "path": SNAPPY_PY, "detail": kit_detail}
+
+    # 2. Voice TTS (edge_tts)
+    tts_ok = False
+    tts_detail = ""
+    try:
+        sp = os.environ.get("SNAPPY_VOICE_DEPS", "/home/sprite/workshop/voice-deps/site")
+        if sp and sp not in sys.path:
+            sys.path.insert(0, sp)
+        import edge_tts  # noqa: F401
+        tts_ok = True
+        tts_detail = f"voice={VOICE}"
+    except Exception as exc:
+        tts_detail = str(exc)
+    checks["voice_tts"] = {"ok": tts_ok, "detail": tts_detail}
+
+    # 3. STT (faster-whisper + model dir)
+    stt_ok = False
+    stt_detail = ""
+    stt_model_env = os.environ.get("SNAPPY_STT_MODEL_DIR", "")
+    stt_candidates = [
+        Path(stt_model_env) if stt_model_env else None,
+        Path("/home/sprite/workshop/voice/models/faster-whisper-base"),
+        Path("/home/sprite/workshop/voice/models/models--Systran--faster-whisper-base/snapshots/ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66"),
+    ]
+    stt_found = next((p for p in stt_candidates if p and p.is_dir()), None)
+    if Path(VOICE_PY).is_file() and stt_found:
+        try:
+            p = subprocess.run(
+                [VOICE_PY, "-c", "import faster_whisper, av; print('ok')"],
+                capture_output=True, text=True, timeout=20,
+            )
+            stt_ok = p.returncode == 0 and "ok" in p.stdout
+            stt_detail = str(stt_found) if stt_ok else (p.stderr.strip() or p.stdout.strip())[:200]
+        except Exception as exc:
+            stt_detail = str(exc)
+    else:
+        stt_detail = "voice venv or faster-whisper-base model not installed"
+    checks["voice_stt"] = {"ok": stt_ok, "detail": stt_detail}
+
+    # 4. Slicer (bwrap + Snapmaker Orca + presets)
+    orca_dir = Path(os.environ.get("SNAPPY_ORCA_DIR", "/home/sprite/workshop/orca"))
+    bwrap_path = Path(os.environ.get("SNAPPY_BWRAP", "/usr/bin/bwrap"))
+    apprun = orca_dir / "squashfs-root/AppRun"
+    orca_bin = orca_dir / "squashfs-root/bin/snapmaker-orca"
+    presets_dir = ROOT / "slice-presets-proven"
+    slicer_ok = bwrap_path.is_file() and apprun.is_file() and orca_bin.is_file() and (presets_dir / "machine.json").is_file()
+    checks["slicer"] = {
+        "ok": slicer_ok,
+        "bwrap": bwrap_path.is_file(),
+        "orca_bin": orca_bin.is_file(),
+        "presets": (presets_dir / "machine.json").is_file(),
+        "orca_dir": str(orca_dir),
+    }
+
+    # 5. AI endpoint config & optional live ping
+    ai_cfg = {"ok": False, "mode": "unconfigured", "model": MODEL}
+    try:
+        endpoint_url, req_headers, mode = resolve_ai_endpoint()
+        ai_cfg["mode"] = mode
+        ai_cfg["ok"] = True
+        if ping_model:
+            body = json.dumps({
+                "model": MODEL,
+                "instructions": "Reply with one short word: ready",
+                "input": [{"role": "user", "content": "ping"}],
+                "max_output_tokens": 16,
+                "store": False,
+            }).encode("utf-8")
+            req = urllib.request.Request(endpoint_url, data=body, headers=req_headers, method="POST")
+            t0 = time.monotonic()
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            reply = extract_text(data)
+            ai_cfg["ping_ok"] = bool(reply)
+            ai_cfg["ping_ms"] = int((time.monotonic() - t0) * 1000)
+            ai_cfg["ping_reply"] = reply[:80]
+            ai_cfg["ok"] = ai_cfg["ping_ok"]
+    except urllib.error.HTTPError as err:
+        ai_cfg["ok"] = False
+        ai_cfg["error"] = f"HTTP {err.code}: {err.read().decode('utf-8', errors='replace')[:200]}"
+    except Exception as exc:
+        ai_cfg["ok"] = False
+        ai_cfg["error"] = str(exc)[:200]
+    checks["ai"] = ai_cfg
+
+    overall = checks["kit_python"]["ok"] and checks["slicer"]["ok"] and (checks["ai"]["ok"] if ping_model else True)
+    return {
+        "ok": overall,
+        "owner_display": OWNER_DISPLAY,
+        "live_root": str(ROOT),
+        "model": MODEL,
+        "voice": VOICE,
+        "checks": checks,
+    }
+
+
 if __name__ == "__main__":
+    if "--health" in sys.argv:
+        report = run_health(ping_model=("--ping-model" in sys.argv))
+        print(json.dumps(report))
+        sys.exit(0 if report["ok"] else 1)
     main()

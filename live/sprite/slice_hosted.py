@@ -28,6 +28,15 @@ PRESET_SHA = {
     'filament4.json': '6c243928d22b168b590b92bb6226e1a5c60105f31876c9fe6799aee18f0f3b98',
 }
 ORCA_SHA = '5edc30849e061c185f51db44e68723da39a00f9c1c87565b4cc645ba57ae10de'
+
+def _expected_orca_sha() -> str:
+    env_sha = os.environ.get('SNAPPY_ORCA_SHA', '').strip()
+    if env_sha:
+        return env_sha
+    sha_file = INSTALL / 'orca.sha256'
+    if sha_file.is_file():
+        return sha_file.read_text(encoding='utf-8').strip().split()[0]
+    return ORCA_SHA
 BED = 'Graphic Effect Plate'
 U1_MAX_MM = (270.0, 270.0, 270.0)
 TIMEOUT = 240
@@ -61,7 +70,7 @@ def slice_parts(parts, revision, enable_supports=None, timeout=TIMEOUT, settings
     need(os.getuid() != 0, 'refusing to slice as root')
     need(isinstance(parts, list) and 1 <= len(parts) <= 8, '1..8 STL parts required')
     need(re.fullmatch(r'rev-[0-9a-f]{12}', revision or ''), 'bad revision')
-    need(sha((INSTALL / 'squashfs-root/bin/snapmaker-orca').read_bytes()) == ORCA_SHA, 'Orca binary changed')
+    need(sha((INSTALL / 'squashfs-root/bin/snapmaker-orca').read_bytes()) == _expected_orca_sha(), 'Orca binary changed')
     for name, want in PRESET_SHA.items():
         need(sha((PRESETS / name).read_bytes()) == want, 'preset changed: ' + name)
 
@@ -261,7 +270,7 @@ def slice_parts(parts, revision, enable_supports=None, timeout=TIMEOUT, settings
            '--ro-bind', '/proc', '/proc', '--dev', '/dev', '--tmpfs', '/tmp', '--chdir', str(out),
            '--clearenv', '--setenv', 'PATH', '/usr/bin:/bin', '--setenv', 'HOME', str(out / 'home'),
            '--setenv', 'TMPDIR', str(out / 'tmp'),
-           '--setenv', 'LD_LIBRARY_PATH', str(INSTALL / 'deps/usr/lib/x86_64-linux-gnu')] + args
+           '--setenv', 'LD_LIBRARY_PATH', str(INSTALL / 'deps/usr/lib/x86_64-linux-gnu') + ':/usr/lib/x86_64-linux-gnu'] + args
     (out / 'invocation.json').write_text(json.dumps(cmd, indent=2))
     bound = [s['name'] for s in staged] + ['assemble.json'] + ['presets/' + n for n in PRESET_SHA]
     before = {n: sha((out / n).read_bytes()) for n in bound}
@@ -282,7 +291,7 @@ def slice_parts(parts, revision, enable_supports=None, timeout=TIMEOUT, settings
         gcodes = sorted((out / 'out').glob('*.gcode'))
         need(len(gcodes) == 1 and gcodes[0].stat().st_size > 100, 'expected exactly one gcode')
         need(all(sha((out / n).read_bytes()) == h for n, h in before.items()), 'bound input changed during slice')
-        need(sha((INSTALL / 'squashfs-root/bin/snapmaker-orca').read_bytes()) == ORCA_SHA, 'Orca binary changed')
+        need(sha((INSTALL / 'squashfs-root/bin/snapmaker-orca').read_bytes()) == _expected_orca_sha(), 'Orca binary changed')
     except Exception as exc:
         error = '%s: %s' % (type(exc).__name__, exc)
     elapsed = round(time.monotonic() - start, 2)
