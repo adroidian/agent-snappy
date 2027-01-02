@@ -23,6 +23,8 @@ if (cmd === "init" || cmd === "install-sprite") {
   run(process.execPath, [path.join(ROOT, "live", "pair.mjs"), ...rest]);
 } else if (cmd === "doctor") {
   run(process.execPath, [path.join(ROOT, "live", "doctor.mjs"), ...rest]);
+} else if (cmd === "usage") {
+  run("python3", [path.join(ROOT, "live", "sprite", "usage_log.py"), ...rest]);
 } else if (cmd === "start" || cmd === "bridge") {
   run(process.execPath, [path.join(ROOT, "live", "server.mjs"), ...rest]);
 } else {
@@ -34,6 +36,7 @@ if (cmd === "init" || cmd === "install-sprite") {
     "  npx -y github:adroidian/agent-snappy pair [flags]    Pair this local bridge with your Sprite (device-code flow)",
     "  npx -y github:adroidian/agent-snappy doctor [flags]  Verify config, Sprite, model, slicer, printer, filament & camera",
     "  npx -y github:adroidian/agent-snappy start [flags]   Start the local workshop bridge on http://127.0.0.1:8463",
+    "  python3 live/sprite/usage_log.py [--json]            (on the Sprite) Sum private model usage by day and month",
     "",
     "Common flags:",
     "  --config <path>   Path to snappy.env (default: ./snappy.env)",

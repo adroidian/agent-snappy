@@ -137,11 +137,35 @@ Run these checks on the computer that runs the bridge, then run `npx -y github:a
 
 ---
 
+## Private Usage Log
+
+Every model response appends one line to a private JSONL file on the Sprite: `~/snappy-data/usage.jsonl` (mode 0600, folder 0700). Each line records the UTC timestamp, session and turn id, response id, model, prompt, completion, total, cached and cache-write tokens, reasoning tokens, and latency. Prompts, replies, audio, and tool arguments are never written, and a logging failure never breaks a turn.
+
+| Setting (environment or the Sprite's `sprite.env`) | Default | Meaning |
+| --- | --- | --- |
+| `USAGE_LOG` | `on` | Set to `off` to stop logging. |
+| `USAGE_LOG_PATH` | `~/snappy-data/usage.jsonl` | Where the log is written. |
+| `USAGE_PRICE_TABLE` | built-in | Optional JSON file of USD prices per 1M tokens, e.g. `{"models": {"gpt-6.2-sol": {"input": 2.0, "cached_input": 0.1, "cache_write": 2.5, "output": 10.0}}}`. |
+
+Summarize usage by day and month (UTC), with an estimated cost:
+
+```bash
+# On the Sprite
+python3 /home/sprite/workshop/snappy-live/usage_log.py
+python3 /home/sprite/workshop/snappy-live/usage_log.py --json --prices prices.json
+# From a checkout, against a copied log
+npx -y github:adroidian/agent-snappy usage --file ./usage.jsonl
+```
+
+Costs are estimates from the price table, not a bill.
+
+---
+
 ## Layout
 
 | Path | What it is |
 | --- | --- |
-| `bin/agent-snappy.mjs` | CLI entrypoint (`init`, `pair`, `doctor`, `start`). |
+| `bin/agent-snappy.mjs` | CLI entrypoint (`init`, `pair`, `doctor`, `start`, `usage`). |
 | `scripts/install-sprite.sh` | Provisions a Fly.io Sprite with workers, CAD kit, TTS/STT, and Snapmaker Orca. |
 | `live/config.mjs` | Unified `.env` / CLI config loader shared by bridge, doctor, and pairing. |
 | `live/pair.mjs` + `live/sprite/pair_server.py` | Short-lived, single-use device-code pairing flow. |
@@ -150,7 +174,8 @@ Run these checks on the computer that runs the bridge, then run `npx -y github:a
 | `live/public/theme.js` | Theme & persona registry (default: `ugly-sweater`; see `ROADMAP.md`). |
 | `live/public/index.html` | Agent Snappy 95 Win95 UI, mustache lip-sync rig, tap-to-open 3D viewer. |
 | `live/sprite/agent_turn.py` | Conversation turn runner (Fly AI Gateway or direct OpenAI, tool routing, TTS). |
-| `live/sprite/slice_hosted.py` | Sandboxed (`bwrap`) Snapmaker Orca slicer with proven U1 presets. |
+| `live/sprite/slice_hosted.py` | Sandboxed (`bwrap`) Snapmaker Orca slicer with proven U1 presets, mesh checks, input-hash slice cache, and one retry on safer settings. |
+| `live/sprite/usage_log.py` | Private per-response model usage log and summary. |
 | `judges/` | Static offline exhibition copy matching `/snappy/try`. |
 
 Printing always stays attended: the bridge checks that the printer is idle and filament is loaded, shows a fresh bed camera snapshot, and waits for explicit human approval before starting any print.
