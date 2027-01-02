@@ -6,7 +6,9 @@ import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { STATE_DIR, resolveConfig, parseCliArgs, buildSpriteEnvVars, formatSpriteExecEnv } from "./config.mjs";
 import { PrintApprovalLedger } from "./hosted_approval.mjs";
-import { loadTenantsRegistry, authenticateTenant } from "./tenants.mjs";
+import { loadTenantsRegistry, authenticateTenant, tenantForClerkUser } from "./tenants.mjs";
+import { loadClerkConfig, extractClerkToken, verifyClerkSessionToken, looksLikeJwt } from "./clerk_auth.mjs";
+import { GlobalSpendGuard, globalGuardConfig } from "./global_spend.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const { flags: CLI_FLAGS } = parseCliArgs();
@@ -43,6 +45,57 @@ const HOSTED_MODE = Boolean(CFG.hostedMode);
 const REQUIRE_EXPLICIT_PRINT_APPROVAL = Boolean(CFG.requireExplicitPrintApproval);
 const TENANTS_REGISTRY = CFG.tenantsFile ? loadTenantsRegistry(CFG.tenantsFile) : null;
 const approvalLedger = new PrintApprovalLedger();
+const CLERK = loadClerkConfig(process.env);
+if (CLERK.configured && !CLERK.enabled) {
+  console.error(JSON.stringify({ event: "clerk_config_error", errors: CLERK.errors.length ? CLERK.errors : ["Set CLERK_JWT_KEY (or CLERK_JWKS) for networkless verification"] }));
+}
+const GLOBAL_GUARD_CFG = globalGuardConfig(process.env, HOSTED_MODE);
+
+function listUsageSprites() {
+  const seen = new Map();
+  const add = (org, name, tenant) => {
+    const key = (org || SPRITE_ORG) + "/" + (name || SPRITE_NAME);
+    if (!seen.has(key)) seen.set(key, { key, tenant });
+  };
+  if (TENANTS_REGISTRY) {
+    for (const t of TENANTS_REGISTRY.tenants) {
+      add(t.sprite_org, t.sprite_name, { sprite_org: t.sprite_org, sprite_name: t.sprite_name });
+    }
+  }
+  if (!seen.size) add(SPRITE_ORG, SPRITE_NAME, null);
+  return [...seen.values()];
+}
+
+const globalSpendGuard = new GlobalSpendGuard({
+  config: GLOBAL_GUARD_CFG,
+  stateFile: path.join(STATE_DIR, "global-spend-alert.json"),
+  listSprites: listUsageSprites,
+  readSpriteMonthUsd: async (entry, month) => {
+    // tenant_id "" = total the whole Sprite log (one Sprite per paying user).
+    const out = await runSpriteAgent({ mode: "usage_status", tenant_id: "" }, entry.tenant);
+    const cap = out && out.usage_cap;
+    if (!out || !out.ok || !cap || !cap.usage) throw new Error("usage_status unavailable");
+    if (cap.month && cap.month !== month) throw new Error("usage_status month mismatch");
+    return Number(cap.usage.monthly_usd || 0);
+  },
+});
+
+function authenticateHostedRequest(req) {
+  const clerkToken = CLERK.configured ? extractClerkToken(req) : "";
+  if (clerkToken) {
+    const v = verifyClerkSessionToken(clerkToken, CLERK);
+    if (!v.ok) return { ok: false, httpStatus: 401, error: v.reason, status: "unauthorized" };
+    return tenantForClerkUser(TENANTS_REGISTRY, v.userId);
+  }
+  const authz = String(req.headers.authorization || "").trim();
+  if (CLERK.configured && !authz && !req.headers["x-snappy-tenant-token"]) {
+    return { ok: false, httpStatus: 401, error: "Sign in required.", status: "unauthorized" };
+  }
+  if (authz.toLowerCase().startsWith("bearer ") && looksLikeJwt(authz.slice(7).trim()) && !CLERK.configured) {
+    return { ok: false, httpStatus: 401, error: "Invalid tenant credentials.", status: "unauthorized" };
+  }
+  return authenticateTenant(req, TENANTS_REGISTRY);
+}
 
 fs.mkdirSync(SNAPSHOT_DIR, { recursive: true });
 fs.mkdirSync(WORKSPACE_DIR, { recursive: true });
@@ -628,6 +681,15 @@ const server = http.createServer(async (req, res) => {
     const baseUrl = cfg.moonraker_url || process.env.SNAPPY_MOONRAKER_URL || "";
     const url = new URL(req.url, "http://" + (req.headers.host || "localhost"));
 
+    if (req.method === "GET" && url.pathname === "/api/hosted/auth-config") {
+      return sendJson(res, 200, {
+        ok: true,
+        hosted_mode: HOSTED_MODE,
+        clerk_enabled: CLERK.enabled,
+        clerk_publishable_key: CLERK.enabled ? CLERK.publishableKey : "",
+      });
+    }
+
     if (req.method === "GET" && url.pathname === "/api/health") {
       await syncWorkspaceToSprite();
       const slots = await queryMoonrakerSlots(baseUrl);
@@ -642,7 +704,7 @@ const server = http.createServer(async (req, res) => {
 
     let activeTenant = null;
     if ((HOSTED_MODE || TENANTS_REGISTRY) && url.pathname.startsWith("/api/") && url.pathname !== "/api/health") {
-      const auth = authenticateTenant(req, TENANTS_REGISTRY);
+      const auth = authenticateHostedRequest(req);
       if (!auth.ok) {
         return sendJson(res, auth.httpStatus, { ok: false, error: auth.error, status: auth.status || "unauthorized" });
       }
@@ -765,6 +827,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === "POST" && (url.pathname === "/api/turn/text" || url.pathname === "/api/turn/audio")) {
       const body = await readJsonBody(req);
       const progressSid = String(body.session_id || "");
+      let out_guard_alert = null;
       turnProgress.delete(progressSid);
       const requestDryRun = isDryRun(req, body);
       const [, slots] = await Promise.all([syncWorkspaceToSprite(), queryMoonrakerSlots(baseUrl)]);
@@ -778,7 +841,17 @@ const server = http.createServer(async (req, res) => {
       };
       if (url.pathname === "/api/turn/text") payload.text = String(body.text || "");
       else { payload.audio_base64 = String(body.audio_base64 || ""); payload.audio_mime = String(body.audio_mime || "audio/webm"); }
+      if (GLOBAL_GUARD_CFG.enabled) {
+        const guard = await globalSpendGuard.refresh();
+        if (!guard.allowed) {
+          turnProgress.delete(progressSid);
+          return sendJson(res, 503, { ok: false, status: guard.status, error: guard.reason, global_spend: guard });
+        }
+        if (guard.alert) out_guard_alert = guard;
+      }
       const out = await runSpriteAgent(payload, activeTenant);
+      if (out_guard_alert) out.global_spend_alert = { status: out_guard_alert.status, month: out_guard_alert.month };
+      if (GLOBAL_GUARD_CFG.enabled) globalSpendGuard.cache = null;
 
       if (out.ok && out.printer_action) {
         const act = out.printer_action.action;

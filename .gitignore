@@ -40,3 +40,4 @@ live/pair.secret
 
 # npm package tarballs
 *.tgz
+!live/tenants.example.json

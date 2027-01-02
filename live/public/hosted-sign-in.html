@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agent Snappy 95 — Sign in</title>
+  <style>
+    body{margin:0;min-height:100vh;display:grid;place-items:center;background:#008080;font-family:Tahoma,Verdana,sans-serif;color:#000;padding:16px}
+    .win{width:min(440px,100%);background:#c0c0c0;border:2px solid;border-color:#fff #404040 #404040 #fff;box-shadow:1px 1px 0 #000}
+    .bar{background:linear-gradient(90deg,#000080,#1084d0);color:#fff;padding:4px 8px;font-weight:700}
+    .body{padding:16px}
+    .note{font-size:13px}
+  </style>
+</head>
+<body>
+  <div class="win">
+    <div class="bar">snappy-sign-in.exe</div>
+    <div class="body">
+      <div id="clerk-sign-in"></div>
+      <p id="note" class="note">Loading sign-in…</p>
+    </div>
+  </div>
+  <script>
+    (async function () {
+      var note = document.getElementById("note");
+      try {
+        var cfg = await (await fetch("/api/hosted/auth-config", { cache: "no-store" })).json();
+        if (!cfg.clerk_enabled || !cfg.clerk_publishable_key) {
+          note.textContent = "Hosted sign-in is not configured yet.";
+          return;
+        }
+        var pk = cfg.clerk_publishable_key;
+        var domain = atob(pk.split("_")[2] || "").replace(/\$$/, "");
+        if (!/^[a-z0-9.-]+$/i.test(domain)) throw new Error("bad publishable key");
+        var s = document.createElement("script");
+        s.src = "https://" + domain + "/npm/@clerk/clerk-js@5/dist/clerk.browser.js";
+        s.async = true;
+        s.crossOrigin = "anonymous";
+        s.setAttribute("data-clerk-publishable-key", pk);
+        s.onload = async function () {
+          await window.Clerk.load();
+          if (window.Clerk.user) {
+            note.textContent = "You are signed in. Open the workshop to talk to Snappy.";
+            return;
+          }
+          note.textContent = "";
+          window.Clerk.mountSignIn(document.getElementById("clerk-sign-in"));
+        };
+        s.onerror = function () { note.textContent = "Could not load the sign-in widget."; };
+        document.head.appendChild(s);
+      } catch (e) {
+        note.textContent = "Could not load sign-in.";
+      }
+    })();
+  </script>
+</body>
+</html>

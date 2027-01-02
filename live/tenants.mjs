@@ -19,6 +19,7 @@ export const DEFAULT_HOSTED_LIMITS = Object.freeze({
 
 const TENANT_ID_RE = /^[a-z0-9][a-z0-9_-]{1,63}$/;
 const SHA256_HEX_RE = /^[0-9a-f]{64}$/;
+const CLERK_USER_ID_RE = /^user_[A-Za-z0-9]{1,64}$/;
 const VALID_STATUSES = new Set(["active", "suspended", "canceled"]);
 const VALID_PLANS = new Set(["waitlist", "hosted_monthly", "self_hosted"]);
 const VALID_TARGETS = new Set(["simulator", "u1_bridge", "u1_local"]);
@@ -73,6 +74,7 @@ export function validateTenantsConfig(raw) {
 
   const defaults = raw.defaults && typeof raw.defaults === "object" ? raw.defaults : {};
   const seen = new Set();
+  const seenClerk = new Set();
   const tenants = [];
 
   for (const entry of raw.tenants) {
@@ -92,7 +94,18 @@ export function validateTenantsConfig(raw) {
       throw new Error(`Tenant "${id}" must store auth_token_sha256, never a plaintext bearer token`);
     }
     const hash = String(entry.auth_token_sha256 || "").trim().toLowerCase();
-    if (!SHA256_HEX_RE.test(hash)) {
+    const clerkUserId = String(entry.clerk_user_id || "").trim();
+    if (clerkUserId && !CLERK_USER_ID_RE.test(clerkUserId)) {
+      throw new Error(`Tenant "${id}" has an invalid clerk_user_id`);
+    }
+    if (clerkUserId && seenClerk.has(clerkUserId)) {
+      throw new Error(`Duplicate clerk_user_id on tenant "${id}"`);
+    }
+    if (clerkUserId) seenClerk.add(clerkUserId);
+    if (!hash && !clerkUserId) {
+      throw new Error(`Tenant "${id}" requires auth_token_sha256 or clerk_user_id`);
+    }
+    if (hash && !SHA256_HEX_RE.test(hash)) {
       throw new Error(`Tenant "${id}" requires a valid 64-char hex auth_token_sha256`);
     }
 
@@ -120,6 +133,7 @@ export function validateTenantsConfig(raw) {
       sprite_name: String(entry.sprite_name || "").trim(),
       sprite_url: String(entry.sprite_url || "").trim(),
       auth_token_sha256: hash,
+      clerk_user_id: clerkUserId,
       print_target: printTarget,
       moonraker_url: String(entry.moonraker_url || "").trim(),
       require_explicit_print_approval:
@@ -164,7 +178,7 @@ export function authenticateTenant(req, registry) {
   const digest = hashBearerToken(token);
   let matched = null;
   for (const tenant of registry.tenants) {
-    if (timingSafeHexEqual(digest, tenant.auth_token_sha256)) {
+    if (tenant.auth_token_sha256 && timingSafeHexEqual(digest, tenant.auth_token_sha256)) {
       matched = tenant;
     }
   }
@@ -181,4 +195,25 @@ export function authenticateTenant(req, registry) {
     };
   }
   return { ok: true, httpStatus: 200, tenant: matched };
+}
+
+export function tenantForClerkUser(registry, clerkUserId) {
+  if (!registry || !Array.isArray(registry.tenants)) {
+    return { ok: false, httpStatus: 503, error: "Tenant registry is not configured." };
+  }
+  const id = String(clerkUserId || "").trim();
+  const matched = id ? registry.tenants.find((x) => x.clerk_user_id && x.clerk_user_id === id) : null;
+  if (!matched) {
+    return { ok: false, httpStatus: 403, error: "This account is not linked to a Hosted Snappy tenant yet.", status: "no-tenant" };
+  }
+  if (matched.status !== "active") {
+    return {
+      ok: false,
+      httpStatus: 403,
+      error: `Tenant account "${matched.tenant_id}" is ${matched.status}.`,
+      tenant_id: matched.tenant_id,
+      status: matched.status,
+    };
+  }
+  return { ok: true, httpStatus: 200, tenant: matched, auth_method: "clerk" };
 }
