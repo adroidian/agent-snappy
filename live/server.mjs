@@ -5,6 +5,8 @@ import crypto from "node:crypto";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { STATE_DIR, resolveConfig, parseCliArgs, buildSpriteEnvVars, formatSpriteExecEnv } from "./config.mjs";
+import { PrintApprovalLedger } from "./hosted_approval.mjs";
+import { loadTenantsRegistry, authenticateTenant } from "./tenants.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const { flags: CLI_FLAGS } = parseCliArgs();
@@ -37,6 +39,10 @@ const SPRITE_HANDOFF_DIR = CFG.spriteHandoffDir;
 const SPRITE_EXEC_ENV = formatSpriteExecEnv(buildSpriteEnvVars(CFG));
 const HOST = "127.0.0.1";
 const ALLOWED_EXT = new Set([".stl", ".3mf", ".obj", ".step", ".stp"]);
+const HOSTED_MODE = Boolean(CFG.hostedMode);
+const REQUIRE_EXPLICIT_PRINT_APPROVAL = Boolean(CFG.requireExplicitPrintApproval);
+const TENANTS_REGISTRY = CFG.tenantsFile ? loadTenantsRegistry(CFG.tenantsFile) : null;
+const approvalLedger = new PrintApprovalLedger();
 
 fs.mkdirSync(SNAPSHOT_DIR, { recursive: true });
 fs.mkdirSync(WORKSPACE_DIR, { recursive: true });
@@ -573,10 +579,12 @@ async function cancelU1(baseUrl, dryRun = false) {
   }
 }
 
-function runSpriteAgent(payload) {
+function runSpriteAgent(payload, tenant = null) {
   return new Promise((resolve, reject) => {
     const token = readToken();
-    const execArgs = ["exec", "--stdin", "-o", SPRITE_ORG, "-s", SPRITE_NAME];
+    const org = (tenant && tenant.sprite_org) || SPRITE_ORG;
+    const name = (tenant && tenant.sprite_name) || SPRITE_NAME;
+    const execArgs = ["exec", "--stdin", "-o", org, "-s", name];
     if (SPRITE_EXEC_ENV) execArgs.push("--env", SPRITE_EXEC_ENV);
     execArgs.push("--", SPRITE_PYTHON, SPRITE_AGENT_TURN);
     const child = spawn(SPRITE_BIN, execArgs, { env: { ...process.env, SPRITE_TOKEN: token }, stdio: ["pipe", "pipe", "pipe"] });
@@ -630,6 +638,69 @@ const server = http.createServer(async (req, res) => {
         print_target: cfg.print_target || "u1_local",
         workspace_dir: WORKSPACE_DIR, workspace_files: wsFiles, printer_slots: slots,
       });
+    }
+
+    let activeTenant = null;
+    if ((HOSTED_MODE || TENANTS_REGISTRY) && url.pathname.startsWith("/api/") && url.pathname !== "/api/health") {
+      const auth = authenticateTenant(req, TENANTS_REGISTRY);
+      if (!auth.ok) {
+        return sendJson(res, auth.httpStatus, { ok: false, error: auth.error, status: auth.status || "unauthorized" });
+      }
+      activeTenant = auth.tenant;
+    }
+    const tenantId = activeTenant ? activeTenant.tenant_id : "default";
+    const explicitApprovalRequired = Boolean(
+      REQUIRE_EXPLICIT_PRINT_APPROVAL || (activeTenant && activeTenant.require_explicit_print_approval)
+    );
+
+    if (req.method === "GET" && url.pathname === "/api/usage") {
+      const out = await runSpriteAgent({
+        mode: "usage_status",
+        tenant_id: tenantId,
+        usage_limits: activeTenant ? activeTenant.limits : undefined,
+      }, activeTenant);
+      return sendJson(res, out.ok ? 200 : 400, out);
+    }
+
+    if (req.method === "POST" && url.pathname === "/api/print/reject") {
+      const body = await readJsonBody(req);
+      const rej = approvalLedger.reject({
+        approvalToken: body.approval_token,
+        tenantId,
+        sessionId: body.session_id || "",
+      });
+      return sendJson(res, rej.ok ? 200 : 409, rej);
+    }
+
+    if (req.method === "POST" && url.pathname === "/api/print/approve") {
+      const body = await readJsonBody(req);
+      const target = (activeTenant && activeTenant.print_target) || cfg.print_target || "u1_local";
+      const consumed = approvalLedger.consume({
+        approvalToken: body.approval_token,
+        tenantId,
+        sessionId: body.session_id || "",
+        revision: body.revision || "",
+        gcodeSha256: body.gcode_sha256 || "",
+      });
+      if (!consumed.ok) {
+        return sendJson(res, 409, { ok: false, status: consumed.status, reason: consumed.reason, hardware_contacted: false });
+      }
+      const pending = consumed.approval;
+      const out = await runSpriteAgent({
+        mode: "simulate_approve",
+        session_id: pending.session_id,
+        revision: pending.revision,
+        approval_id: "tok-" + pending.approval_token.slice(0, 24),
+        print_target: target,
+        tenant_id: tenantId,
+      }, activeTenant);
+      if (out.ok && target === "u1_local" && out.gcode_sha256) {
+        const disp = await handleU1Dispatch(cfg, out, isDryRun(req, body), pending.session_id);
+        out.dispatch = disp;
+        if (disp.camera_snapshot_url) out.camera_snapshot_url = disp.camera_snapshot_url;
+        if (!disp.ok) { out.ok = false; out.status = disp.status; out.reason = disp.reason; }
+      }
+      return sendJson(res, out.ok ? 200 : 409, out);
     }
 
     if (req.method === "GET" && url.pathname === "/api/theme") {
@@ -697,14 +768,17 @@ const server = http.createServer(async (req, res) => {
       turnProgress.delete(progressSid);
       const requestDryRun = isDryRun(req, body);
       const [, slots] = await Promise.all([syncWorkspaceToSprite(), queryMoonrakerSlots(baseUrl)]);
-      const target = cfg.print_target || "u1_local";
+      const target = (activeTenant && activeTenant.print_target) || cfg.print_target || "u1_local";
       const payload = {
         mode: "turn", session_id: body.session_id || "", turn_id: body.turn_id || "",
         print_target: target, printer_slots: slots, skip_tts: Boolean(body.skip_tts),
+        tenant_id: tenantId,
+        usage_limits: activeTenant ? activeTenant.limits : undefined,
+        require_explicit_print_approval: explicitApprovalRequired,
       };
       if (url.pathname === "/api/turn/text") payload.text = String(body.text || "");
       else { payload.audio_base64 = String(body.audio_base64 || ""); payload.audio_mime = String(body.audio_mime || "audio/webm"); }
-      const out = await runSpriteAgent(payload);
+      const out = await runSpriteAgent(payload, activeTenant);
 
       if (out.ok && out.printer_action) {
         const act = out.printer_action.action;
@@ -751,7 +825,26 @@ const server = http.createServer(async (req, res) => {
         }
       }
 
-      if (out.ok && out.approval && out.approval.ok && target === "u1_local" && out.approval.gcode_sha256) {
+      if (out.ok && out.approval && out.approval.gcode_sha256 && explicitApprovalRequired) {
+        const sl = out.approval.slice || {};
+        const pending = approvalLedger.createPending({
+          tenantId,
+          sessionId: String(out.session_id || body.session_id || ""),
+          revision: String(out.approval.revision || ""),
+          gcodeSha256: String(out.approval.gcode_sha256),
+          plate: out.approval.plate || 1,
+          plateLabel: out.approval.plate_label || "",
+          estimatedTime: sl.estimated_time ?? null,
+          totalFilamentG: sl.total_filament_g ?? null,
+          toolheadsUsed: sl.toolheads_used || [1],
+          slice: sl,
+        });
+        out.approval.ok = false;
+        out.approval.status = "pending-explicit-approval";
+        out.approval.hardware_contacted = false;
+        out.approval.requires_explicit_approval = true;
+        out.pending_approval = pending;
+      } else if (out.ok && out.approval && out.approval.ok && target === "u1_local" && out.approval.gcode_sha256) {
         const dryRun = requestDryRun;
         try {
           const disp = out.printer_action && out.printer_action.action === "cancel"
@@ -807,11 +900,24 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === "POST" && url.pathname === "/api/simulate-approve") {
       const body = await readJsonBody(req);
-      const target = cfg.print_target || "u1_local";
+      const target = (activeTenant && activeTenant.print_target) || cfg.print_target || "u1_local";
+      if (explicitApprovalRequired) {
+        const consumed = approvalLedger.consume({
+          approvalToken: body.approval_token,
+          tenantId,
+          sessionId: body.session_id || "",
+          revision: body.revision || "",
+          gcodeSha256: body.gcode_sha256 || "",
+        });
+        if (!consumed.ok) {
+          return sendJson(res, 409, { ok: false, status: consumed.status, reason: consumed.reason, hardware_contacted: false });
+        }
+      }
       const out = await runSpriteAgent({
         mode: "simulate_approve", session_id: body.session_id || "",
         revision: String(body.revision || ""), approval_id: String(body.approval_id || ""), print_target: target,
-      });
+        tenant_id: tenantId,
+      }, activeTenant);
       if (out.ok && target === "u1_local" && out.gcode_sha256) {
         const disp = await handleU1Dispatch(cfg, out, isDryRun(req, body));
         out.dispatch = disp;

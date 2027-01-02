@@ -629,6 +629,27 @@ def approve_current(state: dict, target_rev: str, approval_id: str, print_target
         return {"ok": False, "status": "denied", "reason": "Sliced G-code bytes changed since review."}
     if approval_id and approval_id in state.get("used_approvals", []):
         return {"ok": False, "status": "denied", "reason": f"Replayed approval_id {approval_id!r} rejected."}
+    require_explicit = (
+        str(os.environ.get("SNAPPY_REQUIRE_EXPLICIT_PRINT_APPROVAL") or "").strip().lower() in ("1", "true", "yes", "on")
+        or bool(USAGE_CONTEXT.get("require_explicit_print_approval"))
+    )
+    if require_explicit and source == "natural":
+        return {
+            "ok": True,
+            "status": "pending-explicit-approval",
+            "requires_explicit_approval": True,
+            "print_target": print_target,
+            "simulator_only": print_target == "simulator",
+            "hardware_contacted": False,
+            "source": source,
+            "revision": rev,
+            "plate": latest.get("plate_number") or (int(plate_num) if plate_num else 1),
+            "plate_label": latest.get("plate_label"),
+            "stl_sha256": latest.get("stl_sha256"),
+            "gcode_sha256": sl.get("gcode_sha256"),
+            "slicing_status": "sliced",
+            "slice": sl,
+        }
     if approval_id:
         state.setdefault("used_approvals", []).append(approval_id)
     state.setdefault("approved_revisions", []).append(rev)
@@ -698,22 +719,53 @@ def sanitize_history(items: list) -> list:
     return out
 
 
-USAGE_CONTEXT = {"session_id": "", "turn_id": ""}
+USAGE_CONTEXT = {"session_id": "", "turn_id": "", "tenant_id": "", "usage_limits": None, "require_explicit_print_approval": False}
+
+
+def _load_usage_mod():
+    spec = importlib.util.spec_from_file_location("usage_log", Path(__file__).with_name("usage_log.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _check_usage_cap() -> dict:
+    try:
+        mod = _load_usage_mod()
+        return mod.check_usage_cap(
+            tenant_id=USAGE_CONTEXT.get("tenant_id", ""),
+            limits=USAGE_CONTEXT.get("usage_limits"),
+        )
+    except Exception:
+        return {"allowed": True, "reason": None, "warning": False}
+
+
+class UsageCapExceededError(RuntimeError):
+    def __init__(self, cap: dict):
+        super().__init__(cap.get("reason") or "Usage cap exceeded.")
+        self.cap = cap
 
 
 def _record_usage(resp: dict, latency_ms: float) -> None:
     """Private per-response token log (no content). Never breaks a turn."""
     try:
-        import importlib.util
-        spec = importlib.util.spec_from_file_location("usage_log", Path(__file__).with_name("usage_log.py"))
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
-        mod.log_usage(resp, latency_ms, USAGE_CONTEXT.get("session_id", ""), USAGE_CONTEXT.get("turn_id", ""), MODEL)
+        mod = _load_usage_mod()
+        mod.log_usage(
+            resp,
+            latency_ms,
+            USAGE_CONTEXT.get("session_id", ""),
+            USAGE_CONTEXT.get("turn_id", ""),
+            MODEL,
+            tenant_id=USAGE_CONTEXT.get("tenant_id", ""),
+        )
     except Exception:
         pass
 
 
 def call_openai(items: list, instructions: str) -> tuple[dict, str]:
+    cap = _check_usage_cap()
+    if not cap.get("allowed", True):
+        raise UsageCapExceededError(cap)
     body = json.dumps({
         "model": MODEL,
         "instructions": instructions,
@@ -1123,6 +1175,14 @@ def main():
     mode = req.get("mode", "turn")
     print_target = str(req.get("print_target") or "u1_local")
     printer_slots = req.get("printer_slots") or {}
+    tenant_id = str(req.get("tenant_id") or os.environ.get("SNAPPY_TENANT_ID") or "").strip()
+    USAGE_CONTEXT["tenant_id"] = tenant_id
+    USAGE_CONTEXT["usage_limits"] = req.get("usage_limits") if isinstance(req.get("usage_limits"), dict) else None
+    USAGE_CONTEXT["require_explicit_print_approval"] = bool(req.get("require_explicit_print_approval"))
+    if mode == "usage_status":
+        cap = _check_usage_cap()
+        print(json.dumps({"ok": True, "usage_cap": cap}))
+        return
 
     if mode == "get_session":
         sid = sanitize_session(req.get("session_id", ""))
@@ -1188,6 +1248,16 @@ def main():
         seen_turns.append(turn_id)
         state["seen_turn_ids"] = seen_turns[-500:]
 
+    pre_cap = _check_usage_cap()
+    if not pre_cap.get("allowed", True):
+        print(json.dumps({
+            "ok": False,
+            "status": "usage-cap-exceeded",
+            "error": pre_cap.get("reason") or "Usage cap exceeded.",
+            "usage_cap": pre_cap,
+            "session_id": sid,
+        }))
+        return
     state["items"].append({"role": "user", "content": user_text})
     completion_ids, request_ids, models_seen, tool_events = [], [], [], []
     total_tokens = 0
