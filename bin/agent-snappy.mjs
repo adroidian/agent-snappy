@@ -23,6 +23,8 @@ if (cmd === "init" || cmd === "install-sprite") {
   run(process.execPath, [path.join(ROOT, "live", "pair.mjs"), ...rest]);
 } else if (cmd === "doctor") {
   run(process.execPath, [path.join(ROOT, "live", "doctor.mjs"), ...rest]);
+} else if (cmd === "pair-hosted") {
+  run(process.execPath, [path.join(ROOT, "live", "hosted_pair_client.mjs"), ...rest]);
 } else if (cmd === "usage") {
   run("python3", [path.join(ROOT, "live", "sprite", "usage_log.py"), ...rest]);
 } else if (cmd === "start" || cmd === "bridge") {

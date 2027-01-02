@@ -9,6 +9,9 @@ import { PrintApprovalLedger } from "./hosted_approval.mjs";
 import { loadTenantsRegistry, authenticateTenant, tenantForClerkUser } from "./tenants.mjs";
 import { loadClerkConfig, extractClerkToken, verifyClerkSessionToken, looksLikeJwt } from "./clerk_auth.mjs";
 import { GlobalSpendGuard, globalGuardConfig } from "./global_spend.mjs";
+import { FixedWindowLimiter, TurnLock, clientIp, rateLimitConfig } from "./rate_limit.mjs";
+import { alertWebhookConfig, sendAlert, spendAlertText } from "./alert_webhook.mjs";
+import { HostedPairing } from "./hosted_pair.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const { flags: CLI_FLAGS } = parseCliArgs();
@@ -45,6 +48,27 @@ const HOSTED_MODE = Boolean(CFG.hostedMode);
 const REQUIRE_EXPLICIT_PRINT_APPROVAL = Boolean(CFG.requireExplicitPrintApproval);
 const TENANTS_REGISTRY = CFG.tenantsFile ? loadTenantsRegistry(CFG.tenantsFile) : null;
 const approvalLedger = new PrintApprovalLedger();
+const RATE_CFG = rateLimitConfig(process.env, HOSTED_MODE);
+const ipLimiter = new FixedWindowLimiter({ windowMs: RATE_CFG.windowMs });
+const tenantLimiter = new FixedWindowLimiter({ windowMs: RATE_CFG.windowMs });
+const pairLimiter = new FixedWindowLimiter({ windowMs: RATE_CFG.windowMs });
+const turnLock = new TurnLock();
+const ALERT_CFG = alertWebhookConfig(process.env);
+const hostedPairing = new HostedPairing();
+
+function tooMany(res, retryAfterS, scope) {
+  res.writeHead(429, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "Retry-After": String(retryAfterS) });
+  res.end(JSON.stringify({ ok: false, status: "rate-limited", scope, error: "Too many requests. Please wait a moment and try again.", retry_after_s: retryAfterS }));
+}
+
+async function deliverSpendAlert(result) {
+  if (!ALERT_CFG.enabled) return;
+  const out = await sendAlert({
+    kind: "global_spend", status: result.status, month: result.month, total_usd: result.total_usd,
+    alert_usd: result.alert_usd, stop_usd: result.stop_usd, text: spendAlertText(result),
+  }, ALERT_CFG);
+  console.log(JSON.stringify({ event: "spend_alert_delivery", status: result.status, sent: out.sent, http_status: out.status ?? null }));
+}
 const CLERK = loadClerkConfig(process.env);
 if (CLERK.configured && !CLERK.enabled) {
   console.error(JSON.stringify({ event: "clerk_config_error", errors: CLERK.errors.length ? CLERK.errors : ["Set CLERK_JWT_KEY (or CLERK_JWKS) for networkless verification"] }));
@@ -70,6 +94,10 @@ const globalSpendGuard = new GlobalSpendGuard({
   config: GLOBAL_GUARD_CFG,
   stateFile: path.join(STATE_DIR, "global-spend-alert.json"),
   listSprites: listUsageSprites,
+  log: (o) => {
+    console.log(JSON.stringify(o));
+    deliverSpendAlert(o).catch(() => {});
+  },
   readSpriteMonthUsd: async (entry, month) => {
     // tenant_id "" = total the whole Sprite log (one Sprite per paying user).
     const out = await runSpriteAgent({ mode: "usage_status", tenant_id: "" }, entry.tenant);
@@ -687,6 +715,7 @@ const server = http.createServer(async (req, res) => {
         hosted_mode: HOSTED_MODE,
         clerk_enabled: CLERK.enabled,
         clerk_publishable_key: CLERK.enabled ? CLERK.publishableKey : "",
+        explicit_print_approval: Boolean(REQUIRE_EXPLICIT_PRINT_APPROVAL),
       });
     }
 
@@ -702,6 +731,22 @@ const server = http.createServer(async (req, res) => {
       });
     }
 
+    if (RATE_CFG.enabled && url.pathname.startsWith("/api/") && url.pathname !== "/api/health") {
+      const ipHit = ipLimiter.hit("ip:" + clientIp(req), RATE_CFG.ipPerMinute);
+      if (!ipHit.allowed) return tooMany(res, ipHit.retryAfterS, "ip");
+    }
+
+    // Bridge claims a pairing code without a user session; the single-use code is the credential.
+    if (req.method === "POST" && url.pathname === "/api/hosted/pair/claim") {
+      if (RATE_CFG.enabled) {
+        const hit = pairLimiter.hit("pair:" + clientIp(req), RATE_CFG.pairClaimPerMinute);
+        if (!hit.allowed) return tooMany(res, hit.retryAfterS, "pair");
+      }
+      const body = await readJsonBody(req, 10000);
+      const claimed = hostedPairing.claim({ code: body.code, bridgeName: body.bridge_name });
+      return sendJson(res, claimed.httpStatus, claimed);
+    }
+
     let activeTenant = null;
     if ((HOSTED_MODE || TENANTS_REGISTRY) && url.pathname.startsWith("/api/") && url.pathname !== "/api/health") {
       const auth = authenticateHostedRequest(req);
@@ -711,6 +756,20 @@ const server = http.createServer(async (req, res) => {
       activeTenant = auth.tenant;
     }
     const tenantId = activeTenant ? activeTenant.tenant_id : "default";
+    if (RATE_CFG.enabled && activeTenant && url.pathname.startsWith("/api/")) {
+      const tHit = tenantLimiter.hit("tenant:" + tenantId, RATE_CFG.tenantPerMinute);
+      if (!tHit.allowed) return tooMany(res, tHit.retryAfterS, "tenant");
+    }
+
+    if (req.method === "POST" && url.pathname === "/api/hosted/pair/start") {
+      if (!activeTenant) return sendJson(res, 400, { ok: false, error: "Hosted pairing needs a signed-in hosted tenant." });
+      return sendJson(res, 200, { ok: true, ...hostedPairing.start(tenantId) });
+    }
+
+    if ((req.method === "POST" || req.method === "GET") && url.pathname === "/api/hosted/pair/status") {
+      return sendJson(res, 200, hostedPairing.status(tenantId));
+    }
+
     const explicitApprovalRequired = Boolean(
       REQUIRE_EXPLICIT_PRINT_APPROVAL || (activeTenant && activeTenant.require_explicit_print_approval)
     );
@@ -743,6 +802,7 @@ const server = http.createServer(async (req, res) => {
         sessionId: body.session_id || "",
         revision: body.revision || "",
         gcodeSha256: body.gcode_sha256 || "",
+        approvalCode: body.approval_code,
       });
       if (!consumed.ok) {
         return sendJson(res, 409, { ok: false, status: consumed.status, reason: consumed.reason, hardware_contacted: false });
@@ -825,6 +885,14 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === "POST" && (url.pathname === "/api/turn/text" || url.pathname === "/api/turn/audio")) {
+      if (RATE_CFG.enabled) {
+        if (!turnLock.acquire(tenantId)) {
+          return sendJson(res, 409, { ok: false, status: "turn-in-progress", error: "Snappy is still working on your previous message. Please wait for it to finish." });
+        }
+        const releaseLock = () => turnLock.release(tenantId);
+        res.on("finish", releaseLock);
+        res.on("close", releaseLock);
+      }
       const body = await readJsonBody(req);
       const progressSid = String(body.session_id || "");
       let out_guard_alert = null;
@@ -981,6 +1049,7 @@ const server = http.createServer(async (req, res) => {
           sessionId: body.session_id || "",
           revision: body.revision || "",
           gcodeSha256: body.gcode_sha256 || "",
+          approvalCode: body.approval_code,
         });
         if (!consumed.ok) {
           return sendJson(res, 409, { ok: false, status: consumed.status, reason: consumed.reason, hardware_contacted: false });

@@ -79,7 +79,7 @@ export class PrintApprovalLedger {
     return this._publicView(record);
   }
 
-  consume({ approvalToken, tenantId = "default", sessionId, revision, gcodeSha256 }) {
+  consume({ approvalToken, tenantId = "default", sessionId, revision, gcodeSha256, approvalCode }) {
     const token = String(approvalToken || "").trim();
     if (!token) {
       return { ok: false, status: "approval-required", reason: "Explicit print approval_token is required before dispatching to a printer." };
@@ -109,6 +109,12 @@ export class PrintApprovalLedger {
     }
     if (gcodeSha256 && rec.gcode_sha256 !== String(gcodeSha256)) {
       return { ok: false, status: "approval-mismatch", reason: "Sliced G-code digest changed since approval was requested." };
+    }
+    if (approvalCode !== undefined && approvalCode !== null && String(approvalCode).trim() !== "") {
+      const given = String(approvalCode).toUpperCase().replace(/[^A-Z0-9]/g, "");
+      if (given !== rec.approval_code) {
+        return { ok: false, status: "approval-code-mismatch", reason: "The confirmation code does not match this print approval." };
+      }
     }
 
     rec.status = "consumed";
