@@ -66,6 +66,8 @@ if not isinstance(m, trimesh.Trimesh) or len(getattr(m, 'faces', [])) == 0:
     print(json.dumps(out)); sys.exit(0)
 finite = bool(np.isfinite(m.vertices).all())
 repaired = []
+orig_ext = (m.bounds[1] - m.bounds[0]).copy() if len(getattr(m, 'faces', [])) else None
+orig_faces = len(getattr(m, 'faces', []))
 if finite and (not m.is_watertight or not m.is_winding_consistent):
     try:
         before = (bool(m.is_watertight), len(m.faces))
@@ -77,12 +79,19 @@ if finite and (not m.is_watertight or not m.is_winding_consistent):
         if not m.is_watertight:
             trimesh.repair.fill_holes(m)
         if (bool(m.is_watertight), len(m.faces)) != before:
+            ext0 = b0 = None
             repaired.append('merged duplicate vertices, dropped duplicate/degenerate faces, fixed winding')
     except Exception as exc:
         repaired.append('repair skipped: %s' % exc)
-    if repaired and not repaired[-1].startswith('repair skipped'):
-        m.export(sys.argv[2])
-        out['repaired_path'] = sys.argv[2]
+    if repaired and not repaired[-1].startswith('repair skipped') and m.is_watertight:
+        new_ext = m.bounds[1] - m.bounds[0]
+        same_size = orig_ext is not None and bool(np.all(np.abs(new_ext - orig_ext) <= 0.05 * np.maximum(orig_ext, 1e-6) + 0.05))
+        same_faces = orig_faces > 0 and abs(len(m.faces) - orig_faces) <= 0.05 * orig_faces + 2
+        if same_size and same_faces:
+            m.export(sys.argv[2])
+            out['repaired_path'] = sys.argv[2]
+        else:
+            repaired.append('repair rejected: it would change the model size or triangle count too much')
 b = m.bounds
 ext = (b[1] - b[0]).tolist()
 down = (m.face_normals[:, 2] < -0.707) & (m.triangles_center[:, 2] > (b[0][2] + 0.6))
@@ -117,8 +126,15 @@ def _stl_bounds_and_overhang(stl_path: Path) -> dict:
         raise SliceInputError('%s: %s' % (stl_path.name, meta.get('reason') or 'mesh rejected'))
     if not meta.get('finite', True):
         raise SliceInputError('%s: mesh has non-finite vertex coordinates' % stl_path.name)
-    # Repairs are diagnostic only: the staged bytes stay exactly as supplied so the
-    # proven presets and the bound-input hash check see the original mesh.
+    # Apply a repair only when it made the mesh watertight and kept its size and
+    # triangle count within 5%, so a repair can never quietly reshape a model.
+    if meta.get('repaired_path') and meta.get('watertight') and Path(meta['repaired_path']).is_file():
+        stl_path.write_bytes(Path(meta['repaired_path']).read_bytes())
+        meta['repaired_applied'] = True
+    try:
+        Path(meta.get('repaired_path') or repaired_path).unlink()
+    except OSError:
+        pass
     return meta
 
 
@@ -296,9 +312,18 @@ def _slice_once(parts, revision, enable_supports=None, timeout=TIMEOUT, settings
                     pass
     else:
         if len(slots_used) > 1 and str(proc_cfg.get('enable_prime_tower', '0')) in ('1', 'true', 'True'):
-            if (room_x / 2.0) < tower_w + 2.0 and (room_y / 2.0) < tower_w + 2.0:
+            # Turn the tower off when its footprint overlaps the model (plus brim) and no
+            # corner of the bed has room for it. Overlap here made Orca fail with exit 155.
+            spot = prime_tower_fits(
+                _tower_xy(proc_cfg.get('wipe_tower_x'), 3.5),
+                _tower_xy(proc_cfg.get('wipe_tower_y'), 85.0),
+                extents, cfg.get('offset_xy'), brim_extra, tower_w, bed)
+            if spot is None:
                 proc_cfg['enable_prime_tower'] = '0'
                 prime_tower_disabled_for_fit = True
+            else:
+                proc_cfg['wipe_tower_x'] = [str(spot[0])]
+                proc_cfg['wipe_tower_y'] = [str(spot[1])]
     if disable_prime_tower:
         proc_cfg['enable_prime_tower'] = '0'
     (out / 'presets/process.json').write_text(json.dumps(proc_cfg, indent=2))
@@ -429,6 +454,10 @@ def _slice_once(parts, revision, enable_supports=None, timeout=TIMEOUT, settings
         receipt.update(notes)
     receipt['support_type'] = sup_type
     receipt['prime_tower'] = str(proc_cfg.get('enable_prime_tower', '0')) == '1'
+    receipt['prime_tower_disabled_for_fit'] = bool(prime_tower_disabled_for_fit)
+    repaired_parts = [s['name'] for s in staged if (s.get('meta') or {}).get('repaired_applied')]
+    if repaired_parts:
+        receipt['mesh_repaired'] = repaired_parts
     (out / 'receipt.json').write_text(json.dumps(receipt, indent=2))
     return receipt
 
@@ -476,6 +505,41 @@ def _killed_or_timed_out(receipt: dict) -> bool:
     err = str(receipt.get('error') or '')
     return err.startswith('TimeoutExpired') or 'exit 137' in err or 'exit -9' in err or receipt.get('exit_code') in (137, -9)
 
+
+
+def prime_tower_fits(wx, wy, extents, offset_xy=None, brim_extra=0.0, tower_w=10.0, bed=270.0):
+    """Return (x, y) for a prime tower that does not overlap the centered model, or None.
+
+    Tries the configured position first, then the bed corners. None means the tower
+    should be turned off because it does not fit anywhere.
+    """
+    off = offset_xy or [0.0, 0.0]
+    half_brim = float(brim_extra) / 2.0
+    left = 135.0 + float(off[0]) - extents[0] / 2.0 - half_brim
+    right = 135.0 + float(off[0]) + extents[0] / 2.0 + half_brim
+    bottom = 135.0 + float(off[1]) - extents[1] / 2.0 - half_brim
+    top = 135.0 + float(off[1]) + extents[1] / 2.0 + half_brim
+    tw = float(tower_w) + 10.0
+    gap = 4.0
+
+    def separated(x, y):
+        return (x + tw + gap <= left or x >= right + gap or
+                y + tw + gap <= bottom or y >= top + gap)
+
+    if separated(wx, wy):
+        return (wx, wy)
+    for cx, cy in [(3.5, 85.0), (3.5, 5.0), (bed - tw - 5.0, 5.0),
+                   (3.5, bed - tw - 5.0), (bed - tw - 5.0, bed - tw - 5.0)]:
+        if separated(cx, cy):
+            return (cx, cy)
+    return None
+
+
+def _tower_xy(value, default):
+    try:
+        return float(value[0] if isinstance(value, list) else value)
+    except Exception:
+        return default
 
 def slice_input_key(parts, revision, enable_supports=None, settings=None) -> str:
     """Hash of everything that decides the G-code: part bytes, slots, supports and settings."""

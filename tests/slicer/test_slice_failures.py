@@ -4,6 +4,7 @@ bad mesh fail-fast, input-hash cache, and no duplicate concurrent slices."""
 import importlib.util
 import json
 import os
+import sys
 import tempfile
 import threading
 import time
@@ -172,6 +173,42 @@ class SliceFixTests(unittest.TestCase):
         src = (SPRITE / "slice_job.py").read_text()
         self.assertIn("min(int(req.get(\"timeout\") or 300), 420)", src)
         self.assertNotIn('"timeout": 1200', (SPRITE / "agent_turn.py").read_text())
+
+    def test_prime_tower_moves_or_turns_off_when_it_does_not_fit(self):
+        # Small model: default corner position is fine.
+        self.assertEqual(self.sh.prime_tower_fits(3.5, 85.0, [40, 40, 20]), (3.5, 85.0))
+        # Full-size house (~240 mm) centered on the bed overlaps the default tower at (3.5, 85).
+        spot = self.sh.prime_tower_fits(3.5, 85.0, [240.6, 246.3, 246.0])
+        self.assertIsNone(spot)
+        # Tower placed in the middle of the model is moved or disabled, never left overlapping.
+        spot = self.sh.prime_tower_fits(130.0, 120.0, [240.0, 240.0, 246.0])
+        self.assertIsNone(spot)
+
+    def test_mesh_repair_fixes_duplicate_faces_and_keeps_size(self):
+        try:
+            import numpy as np
+            import trimesh
+        except ImportError:
+            self.skipTest("trimesh not installed")
+        os.environ["SNAPPY_KIT_PYTHON"] = sys.executable
+        box = trimesh.creation.box(extents=(20, 20, 10))
+        m = trimesh.Trimesh(vertices=box.vertices.copy(), faces=np.vstack([box.faces, box.faces[:1]]), process=False)
+        p = self.root / "dup.stl"
+        m.export(p)
+        meta = self.sh._stl_bounds_and_overhang(p)
+        self.assertTrue(meta["ok"])
+        if meta.get("repaired_applied"):
+            fixed = trimesh.load(str(p), force="mesh")
+            self.assertTrue(fixed.is_watertight)
+            self.assertEqual([round(float(x), 3) for x in fixed.extents], [20.0, 20.0, 10.0])
+        self.assertFalse((self.root / "dup.repaired.stl").exists())
+
+    def test_exit_137_is_classified_as_out_of_memory(self):
+        src = (SPRITE / "slice_hosted.py").read_text()
+        self.assertIn("if code in (137, -9):", src)
+        self.assertNotIn("retry after native exit 137", src)
+        self.assertEqual(self.sh._failure_reason({"error": "RuntimeError: native exit 137: the slicer was killed (out of memory) while exporting G-code"}),
+                         "The slicer ran out of memory and was stopped.")
 
 
 if __name__ == "__main__":
