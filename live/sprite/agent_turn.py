@@ -448,7 +448,7 @@ def _slice_with_budget(parts, revision, enable_supports, slicer_settings, job_ke
             "enable_supports": enable_supports,
             "settings": slicer_settings,
             "result_path": str(result_path),
-            "timeout": 1200,
+            "timeout": 300,
         }))
         if result_path.exists():
             result_path.unlink()
@@ -698,6 +698,21 @@ def sanitize_history(items: list) -> list:
     return out
 
 
+USAGE_CONTEXT = {"session_id": "", "turn_id": ""}
+
+
+def _record_usage(resp: dict, latency_ms: float) -> None:
+    """Private per-response token log (no content). Never breaks a turn."""
+    try:
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("usage_log", Path(__file__).with_name("usage_log.py"))
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        mod.log_usage(resp, latency_ms, USAGE_CONTEXT.get("session_id", ""), USAGE_CONTEXT.get("turn_id", ""), MODEL)
+    except Exception:
+        pass
+
+
 def call_openai(items: list, instructions: str) -> tuple[dict, str]:
     body = json.dumps({
         "model": MODEL,
@@ -713,10 +728,13 @@ def call_openai(items: list, instructions: str) -> tuple[dict, str]:
         headers=req_headers,
         method="POST",
     )
+    started = time.monotonic()
     try:
         with urllib.request.urlopen(req, timeout=120) as resp:
             req_id = resp.headers.get("x-request-id") or ""
-            return json.loads(resp.read().decode("utf-8")), req_id
+            data = json.loads(resp.read().decode("utf-8"))
+            _record_usage(data, (time.monotonic() - started) * 1000.0)
+            return data, req_id
     except urllib.error.HTTPError as err:
         detail = err.read().decode("utf-8", errors="replace")[:400]
         raise RuntimeError(f"Model request failed with HTTP {err.code}: {detail}") from None
@@ -1145,6 +1163,8 @@ def main():
     sid = sanitize_session(req.get("session_id", ""))
     state = load_session(sid)
     turn_id = str(req.get("turn_id") or uuid.uuid4())
+    USAGE_CONTEXT["session_id"] = sid
+    USAGE_CONTEXT["turn_id"] = turn_id
     transcript_info = None
 
     if req.get("audio_base64"):

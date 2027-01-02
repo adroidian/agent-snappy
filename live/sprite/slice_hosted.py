@@ -5,6 +5,7 @@ Slices any single or multi-part STL with the proven RoofHeart-449824 U1 presets.
 Supports automatic overhang supports and loaded-slot selection.
 Never contacts a printer; output is simulator-only unless dispatched separately.
 """
+import fcntl
 import hashlib
 import json
 import os
@@ -51,21 +52,88 @@ def need(ok, msg):
         raise RuntimeError(msg)
 
 
+MESH_CODE = r"""
+import json, sys
+import numpy as np, trimesh
+out = {'ok': False}
+try:
+    m = trimesh.load(sys.argv[1], force='mesh')
+except Exception as exc:
+    out['reason'] = 'mesh could not be read: %s' % exc
+    print(json.dumps(out)); sys.exit(0)
+if not isinstance(m, trimesh.Trimesh) or len(getattr(m, 'faces', [])) == 0:
+    out['reason'] = 'mesh has no triangles'
+    print(json.dumps(out)); sys.exit(0)
+finite = bool(np.isfinite(m.vertices).all())
+repaired = []
+if finite and (not m.is_watertight or not m.is_winding_consistent):
+    try:
+        before = (bool(m.is_watertight), len(m.faces))
+        m.merge_vertices()
+        m.update_faces(m.unique_faces() & m.nondegenerate_faces())
+        m.remove_unreferenced_vertices()
+        trimesh.repair.fix_normals(m)
+        trimesh.repair.fix_winding(m)
+        if not m.is_watertight:
+            trimesh.repair.fill_holes(m)
+        if (bool(m.is_watertight), len(m.faces)) != before:
+            repaired.append('merged duplicate vertices, dropped duplicate/degenerate faces, fixed winding')
+    except Exception as exc:
+        repaired.append('repair skipped: %s' % exc)
+    if repaired and not repaired[-1].startswith('repair skipped'):
+        m.export(sys.argv[2])
+        out['repaired_path'] = sys.argv[2]
+b = m.bounds
+ext = (b[1] - b[0]).tolist()
+down = (m.face_normals[:, 2] < -0.707) & (m.triangles_center[:, 2] > (b[0][2] + 0.6))
+ov = float(np.sum(m.area_faces[down])) if down.any() else 0.0
+high = down & (m.triangles_center[:, 2] > (b[0][2] + 0.5 * (b[1][2] - b[0][2])))
+hi = float(np.sum(m.area_faces[high])) if high.any() else 0.0
+out.update({'ok': True, 'finite': finite, 'faces': int(len(m.faces)), 'watertight': bool(m.is_watertight),
+            'bounds': b.tolist(), 'extents': ext, 'overhang_mm2': round(ov, 2), 'needs_supports': ov > 12.0,
+            'high_down_mm2': round(hi, 2), 'repaired': repaired})
+print(json.dumps(out))
+"""
+
+# A large downward-facing surface in the upper half of a tall model (a full-size house
+# standing on its roof) makes organic tree supports take 3+ minutes and then run the
+# Sprite out of memory while exporting G-code. Normal supports slice it in under a minute.
+CEILING_MIN_HEIGHT_MM = 50.0
+CEILING_MIN_AREA_MM2 = 20000.0
+
+
+class SliceInputError(RuntimeError):
+    """The input mesh cannot be sliced; retrying will not help."""
+
+
 def _stl_bounds_and_overhang(stl_path: Path) -> dict:
     py = os.environ.get("SNAPPY_KIT_PYTHON", "/home/sprite/workshop/snappy/.venv/bin/python")
-    code = (
-        "import json, sys, numpy as np, trimesh;"
-        "m = trimesh.load(sys.argv[1], force='mesh');"
-        "b = m.bounds; ext = (b[1] - b[0]).tolist();"
-        "mask = (m.face_normals[:, 2] < -0.707) & (m.triangles_center[:, 2] > (b[0][2] + 0.6));"
-        "ov = float(np.sum(m.area_faces[mask])) if mask.any() else 0.0;"
-        "print(json.dumps({'bounds': b.tolist(), 'extents': ext, 'overhang_mm2': round(ov, 2), 'needs_supports': ov > 12.0}))"
-    )
-    proc = subprocess.run([py, "-c", code, str(stl_path)], capture_output=True, text=True, timeout=30, check=True)
-    return json.loads(proc.stdout.strip().splitlines()[-1])
+    repaired_path = stl_path.with_name(stl_path.stem + '.repaired.stl')
+    proc = subprocess.run([py, "-c", MESH_CODE, str(stl_path), str(repaired_path)], capture_output=True, text=True, timeout=60)
+    if proc.returncode != 0:
+        raise SliceInputError('mesh check failed for %s: %s' % (stl_path.name, (proc.stderr.strip().splitlines() or ['unknown error'])[-1][:200]))
+    meta = json.loads(proc.stdout.strip().splitlines()[-1])
+    if not meta.get('ok'):
+        raise SliceInputError('%s: %s' % (stl_path.name, meta.get('reason') or 'mesh rejected'))
+    if not meta.get('finite', True):
+        raise SliceInputError('%s: mesh has non-finite vertex coordinates' % stl_path.name)
+    # Repairs are diagnostic only: the staged bytes stay exactly as supplied so the
+    # proven presets and the bound-input hash check see the original mesh.
+    return meta
 
 
-def slice_parts(parts, revision, enable_supports=None, timeout=TIMEOUT, settings=None):
+def _ceiling_overhang(metas) -> bool:
+    """True when the combined model is tall and has a large downward surface in its upper half."""
+    if not metas:
+        return False
+    z0 = min(m['bounds'][0][2] for m in metas)
+    z1 = max(m['bounds'][1][2] for m in metas)
+    if (z1 - z0) <= CEILING_MIN_HEIGHT_MM:
+        return False
+    return sum(float(m.get('high_down_mm2') or 0.0) for m in metas) > CEILING_MIN_AREA_MM2
+
+
+def _slice_once(parts, revision, enable_supports=None, timeout=TIMEOUT, settings=None, force_support_type=None, disable_prime_tower=False, notes=None):
     """parts: list of {'path': str, 'sha256': str, 'slot': int (1..4)}."""
     need(os.getuid() != 0, 'refusing to slice as root')
     need(isinstance(parts, list) and 1 <= len(parts) <= 8, '1..8 STL parts required')
@@ -121,6 +189,9 @@ def slice_parts(parts, revision, enable_supports=None, timeout=TIMEOUT, settings
     proc_cfg['enable_support'] = '1' if supports_on else '0'
     sup_type = str(cfg.get('support_type') or 'tree(auto)')
     proc_cfg['support_type'] = sup_type
+    if force_support_type:
+        sup_type = str(force_support_type)
+        proc_cfg['support_type'] = sup_type
     bed_map = {
         "textured": "Textured PEI Plate", "textured pei": "Textured PEI Plate", "textured pei plate": "Textured PEI Plate", "pei": "Textured PEI Plate",
         "smooth": "Smooth PEI Plate", "smooth pei": "Smooth PEI Plate", "smooth pei plate": "Smooth PEI Plate",
@@ -228,6 +299,8 @@ def slice_parts(parts, revision, enable_supports=None, timeout=TIMEOUT, settings
             if (room_x / 2.0) < tower_w + 2.0 and (room_y / 2.0) < tower_w + 2.0:
                 proc_cfg['enable_prime_tower'] = '0'
                 prime_tower_disabled_for_fit = True
+    if disable_prime_tower:
+        proc_cfg['enable_prime_tower'] = '0'
     (out / 'presets/process.json').write_text(json.dumps(proc_cfg, indent=2))
     active_settings = {
         'bed_type': bed_type,
@@ -280,12 +353,12 @@ def slice_parts(parts, revision, enable_supports=None, timeout=TIMEOUT, settings
     try:
         with (out / 'native.log').open('wb') as log:
             code = subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, timeout=timeout).returncode
-        if code == 137:
-            # One retry: exit 137 was seen when G-code export was killed mid-write.
-            with (out / 'native.log').open('ab') as log:
-                log.write(b'\nretry after native exit 137\n')
-                code = subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, timeout=timeout).returncode
-        need(code == 0, 'native exit %s; see native.log' % code)
+        if code in (137, -9):
+            # Exit 137 is SIGKILL. On the Sprite this was the kernel OOM killer during G-code export.
+            raise RuntimeError('native exit 137: the slicer was killed (out of memory) while exporting G-code')
+        if code != 0:
+            detail = _native_failure_detail(out)
+            raise RuntimeError('native exit %s%s; see native.log' % (code, (': ' + detail) if detail else ''))
         native = json.loads((out / 'out/result.json').read_text())
         need(native.get('return_code') == 0, 'native result failed')
         gcodes = sorted((out / 'out').glob('*.gcode'))
@@ -352,9 +425,255 @@ def slice_parts(parts, revision, enable_supports=None, timeout=TIMEOUT, settings
         'finished_utc': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
         'dir': str(out),
     }
+    if notes:
+        receipt.update(notes)
+    receipt['support_type'] = sup_type
+    receipt['prime_tower'] = str(proc_cfg.get('enable_prime_tower', '0')) == '1'
     (out / 'receipt.json').write_text(json.dumps(receipt, indent=2))
     return receipt
 
 
 def slice_stl(stl, expected_sha, revision, slot=1, enable_supports=None, timeout=TIMEOUT):
     return slice_parts([{'path': stl, 'sha256': expected_sha, 'slot': slot}], revision, enable_supports=enable_supports, timeout=timeout)
+
+
+def _native_failure_detail(out: Path) -> str:
+    """Short human reason from Orca's result.json or log."""
+    try:
+        native = json.loads((out / 'out/result.json').read_text())
+        msg = str(native.get('error_string') or '').strip()
+        if msg and msg.lower() != 'success.':
+            return msg[:200]
+    except Exception:
+        pass
+    try:
+        log = (out / 'native.log').read_text(errors='replace')
+        errs = [l.split('[error]')[-1].strip() for l in log.splitlines() if '[error]' in l and 'exclude triangles' not in l]
+        if errs:
+            return errs[0][:200]
+    except Exception:
+        pass
+    return ''
+
+
+def _wipe_tower_conflict(receipt: dict) -> bool:
+    if receipt.get('stage') == 'native-sliced':
+        return False
+    text = str(receipt.get('error') or '')
+    d = receipt.get('dir')
+    if d:
+        try:
+            text += ' ' + (Path(d) / 'native.log').read_text(errors='replace')
+        except Exception:
+            pass
+        text += ' ' + _native_failure_detail(Path(d))
+    return 'WipeTower' in text or 'wipe tower' in text.lower() or 'conflicts detected' in text.lower()
+
+
+def _killed_or_timed_out(receipt: dict) -> bool:
+    if receipt.get('stage') == 'native-sliced':
+        return False
+    err = str(receipt.get('error') or '')
+    return err.startswith('TimeoutExpired') or 'exit 137' in err or 'exit -9' in err or receipt.get('exit_code') in (137, -9)
+
+
+def slice_input_key(parts, revision, enable_supports=None, settings=None) -> str:
+    """Hash of everything that decides the G-code: part bytes, slots, supports and settings."""
+    items = []
+    for p in parts:
+        data = Path(p['path']).resolve(strict=True).read_bytes()
+        side = Path(p['path']).resolve().parent / 'model.parts.json'
+        items.append({'sha256': sha(data), 'slot': int(p.get('slot', 1)),
+                      'sidecar': sha(side.read_bytes()) if side.is_file() else None})
+    presets = {n: sha((PRESETS / n).read_bytes()) for n in PRESET_SHA if (PRESETS / n).is_file()}
+    return sha(json.dumps({'parts': items, 'sup': enable_supports, 'settings': settings or {}, 'presets': presets},
+                          sort_keys=True, default=str).encode())
+
+
+def _cache_dir() -> Path:
+    d = ROOT / 'slice-result-cache'
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def _cache_lookup(key: str):
+    p = _cache_dir() / (key + '.json')
+    if not p.is_file():
+        return None
+    try:
+        c = json.loads(p.read_text())
+        gp = Path(c['dir']) / 'out' / 'plate_1.gcode'
+        if c.get('stage') == 'native-sliced' and gp.is_file() and sha(gp.read_bytes()) == c.get('gcode_sha256'):
+            return c
+    except (OSError, ValueError, KeyError):
+        pass
+    return None
+
+
+def _cache_store(key: str, receipt: dict) -> None:
+    if receipt.get('stage') != 'native-sliced':
+        return
+    p = _cache_dir() / (key + '.json')
+    tmp = p.with_name(p.name + '.%d.tmp' % os.getpid())
+    tmp.write_text(json.dumps(receipt))
+    tmp.replace(p)
+
+
+def _cached_copy(c: dict) -> dict:
+    out = dict(c)
+    out['cached'] = True
+    out['elapsed_seconds'] = 0.0
+    return out
+
+
+def slice_parts(parts, revision, enable_supports=None, timeout=TIMEOUT, settings=None, use_cache=True):
+    """Slice with input validation, a content-hash cache, no duplicate concurrent slices,
+    and one automatic retry on safer settings.
+
+    - Identical inputs (same part bytes, slots, supports and settings) reuse the cached G-code.
+    - A second request for inputs that are already slicing waits for the first instead of starting another.
+    - A tall model with a large downward surface in its upper half starts with normal(auto) supports,
+      because tree supports there take minutes and then run out of memory exporting G-code.
+    - If tree supports still time out or get killed, retry once with normal(auto) supports.
+    - If the prime/wipe tower collides with the model, retry once with the prime tower off.
+    """
+    if not (isinstance(parts, list) and parts):
+        return _slice_once(parts, revision, enable_supports, timeout, settings)
+    try:
+        key = slice_input_key(parts, revision, enable_supports, settings)
+    except Exception:
+        return _slice_once(parts, revision, enable_supports, timeout, settings)
+    if use_cache:
+        hit = _cache_lookup(key)
+        if hit:
+            return _cached_copy(hit)
+    lock_path = _cache_dir() / (key + '.lock')
+    with open(lock_path, 'a+') as lock:
+        waited = False
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            waited = True
+            fcntl.flock(lock, fcntl.LOCK_EX)
+        try:
+            if use_cache:
+                hit = _cache_lookup(key)
+                if hit:
+                    out = _cached_copy(hit)
+                    out['waited_for_duplicate'] = waited
+                    return out
+            # One slicer at a time on the Sprite: concurrent Orca runs share 1 CPU and 2 GiB,
+            # which slowed slices down and made out-of-memory kills more likely.
+            with open(_cache_dir() / 'slicer.lock', 'a+') as gate:
+                try:
+                    fcntl.flock(gate, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                except BlockingIOError:
+                    waited = True
+                    fcntl.flock(gate, fcntl.LOCK_EX)
+                try:
+                    if use_cache:
+                        hit = _cache_lookup(key)
+                        if hit:
+                            out = _cached_copy(hit)
+                            out['waited_for_duplicate'] = waited
+                            return out
+                    receipt = _slice_with_retries(parts, revision, enable_supports, timeout, settings)
+                finally:
+                    fcntl.flock(gate, fcntl.LOCK_UN)
+            if waited:
+                receipt['waited_for_duplicate'] = True
+            if use_cache:
+                _cache_store(key, receipt)
+            return receipt
+        finally:
+            fcntl.flock(lock, fcntl.LOCK_UN)
+
+
+def _slice_with_retries(parts, revision, enable_supports, timeout, settings):
+    started = time.monotonic()
+    notes = {'attempts': []}
+    cfg = dict(settings or {})
+    requested_type = str(cfg.get('support_type') or 'tree(auto)')
+    force_type = None
+    # Pre-check the meshes once so a known-bad tree-support case starts on safer settings.
+    try:
+        metas = []
+        py_ok = True
+        for i, part in enumerate(parts, 1):
+            p = Path(part['path']).resolve(strict=True)
+            metas.append(_inspect_only(p))
+        supports_wanted = cfg.get('supports') not in (False, 'off', 0, '0') and enable_supports is not False
+        if supports_wanted and requested_type.startswith('tree') and _ceiling_overhang([m for m in metas if m]):
+            force_type = 'normal(auto)'
+            notes['support_fallback'] = ('large downward-facing surface in the upper half of a tall model; '
+                                         'using normal(auto) supports instead of tree supports, which run out of memory here')
+    except SliceInputError as exc:
+        return _input_error_receipt(revision, str(exc), started)
+    except Exception:
+        pass
+    first = _slice_once(parts, revision, enable_supports, timeout, settings, force_support_type=force_type)
+    notes['attempts'].append({'support_type': first.get('support_type'), 'prime_tower': first.get('prime_tower'),
+                              'stage': first.get('stage'), 'exit_code': first.get('exit_code'),
+                              'elapsed_seconds': first.get('elapsed_seconds'), 'error': first.get('error'), 'dir': first.get('dir')})
+    result = first
+    if first.get('stage') != 'native-sliced':
+        if _wipe_tower_conflict(first) and first.get('prime_tower'):
+            result = _slice_once(parts, revision, enable_supports, timeout, settings, force_support_type=force_type, disable_prime_tower=True)
+            notes['retry'] = 'prime tower off after wipe tower conflict'
+        elif _killed_or_timed_out(first) and first.get('supports_enabled') and str(first.get('support_type') or '').startswith('tree'):
+            result = _slice_once(parts, revision, enable_supports, timeout, settings, force_support_type='normal(auto)')
+            notes['retry'] = 'normal(auto) supports after tree supports timed out or were killed'
+        if result is not first:
+            notes['attempts'].append({'support_type': result.get('support_type'), 'prime_tower': result.get('prime_tower'),
+                                      'stage': result.get('stage'), 'exit_code': result.get('exit_code'),
+                                      'elapsed_seconds': result.get('elapsed_seconds'), 'error': result.get('error'), 'dir': result.get('dir')})
+    result = dict(result)
+    if notes.get('support_fallback'):
+        result['support_fallback'] = notes['support_fallback']
+    if notes.get('retry'):
+        result['retry'] = notes['retry']
+    result['attempts'] = notes['attempts']
+    result['total_elapsed_seconds'] = round(time.monotonic() - started, 2)
+    if result.get('stage') != 'native-sliced':
+        result['reason'] = _failure_reason(result)
+    try:
+        Path(result['dir'], 'receipt.json').write_text(json.dumps(result, indent=2))
+    except Exception:
+        pass
+    return result
+
+
+def _inspect_only(p: Path):
+    py = os.environ.get("SNAPPY_KIT_PYTHON", "/home/sprite/workshop/snappy/.venv/bin/python")
+    import tempfile
+    with tempfile.TemporaryDirectory(prefix='snappy-mesh-') as td:
+        proc = subprocess.run([py, "-c", MESH_CODE, str(p), str(Path(td) / 'repaired.stl')], capture_output=True, text=True, timeout=60)
+    if proc.returncode != 0:
+        raise SliceInputError('mesh check failed for %s: %s' % (p.name, (proc.stderr.strip().splitlines() or ['unknown error'])[-1][:200]))
+    meta = json.loads(proc.stdout.strip().splitlines()[-1])
+    if not meta.get('ok'):
+        raise SliceInputError('%s: %s' % (p.name, meta.get('reason') or 'mesh rejected'))
+    if not meta.get('finite', True):
+        raise SliceInputError('%s: mesh has non-finite vertex coordinates' % p.name)
+    return meta
+
+
+def _input_error_receipt(revision, reason, started):
+    return {
+        'schema': 'tati.hosted-slice.v2', 'stage': 'failed', 'revision': revision,
+        'error': 'SliceInputError: ' + reason, 'reason': reason, 'exit_code': None,
+        'elapsed_seconds': round(time.monotonic() - started, 2), 'gcode_sha256': None, 'gcode': {},
+        'attempts': [], 'printer_contact': False, 'print_authorized': False, 'simulator_only': True,
+        'finished_utc': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 'dir': None,
+    }
+
+
+def _failure_reason(receipt: dict) -> str:
+    err = str(receipt.get('error') or '')
+    if err.startswith('TimeoutExpired'):
+        return 'Slicing took longer than the time limit and was stopped.'
+    if 'exit 137' in err:
+        return 'The slicer ran out of memory and was stopped.'
+    if _wipe_tower_conflict(receipt):
+        return 'The prime tower overlapped the model.'
+    return err[:200] or 'The slicer produced no G-code.'
